@@ -239,6 +239,7 @@ Invoke-WebRequest -Uri 'https://app-20261020-tts0.azurewebsites.net/samples/emer
 - **認証**: Azure.Identity (DefaultAzureCredential / Managed Identity)
 - **フロントエンド**: Bootstrap 5.3.0
 - **UI**: インラインSVGアイコン、落ち着いた配色、狭い画面にも対応した2カラムレイアウト。装飾用の絵文字や外部アイコンフォントは使用しません
+- **静的ファイル**: .NET 10の `MapStaticAssets` と `Assets` でUIスタイルシートをフィンガープリント付きURLから配信し、更新後の旧CSSキャッシュ混在を防止します
 - **音声処理**: Web Audio API (ScriptProcessorNode)
 
 ## プロジェクト構造

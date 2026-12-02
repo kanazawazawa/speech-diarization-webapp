@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -92,6 +93,23 @@ public sealed class SpeechIsolationTests(SpeechApplicationFactory application)
         await Assert.ThrowsAsync<ObjectDisposedException>(() => first.ProcessAudioDataAsync([1, 2]));
         await Assert.ThrowsAsync<ObjectDisposedException>(() => first.SaveRecordingToFileAsync());
         await first.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task PageReferencesFingerprintedCurrentStylesheet()
+    {
+        var origin = new Uri("https://localhost");
+        using var client = application.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = origin });
+        var html = await client.GetStringAsync("/");
+        var stylesheets = Regex.Matches(html, "<link\\b[^>]*href=\"([^\"]+)\"")
+            .Select(match => match.Groups[1].Value)
+            .Where(url => Path.GetFileName(new Uri(origin, url).AbsolutePath).StartsWith("app.", StringComparison.Ordinal));
+        var stylesheet = Assert.Single(stylesheets);
+        Assert.NotEqual("app.css", Path.GetFileName(new Uri(origin, stylesheet).AbsolutePath));
+        var actual = await client.GetStringAsync(stylesheet);
+        var environment = application.Services.GetRequiredService<IWebHostEnvironment>();
+        var expected = await File.ReadAllTextAsync(Path.Combine(environment.WebRootPath, "app.css"));
+        Assert.Equal(expected, actual);
     }
 
     // Simulate SDK callbacks without contacting Azure or recording a microphone.

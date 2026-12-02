@@ -74,6 +74,8 @@ if (!string.IsNullOrEmpty(basicAuthUser))
 app.UseStaticFiles();
 app.UseAntiforgery();
 
+app.MapStaticAssets();
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 

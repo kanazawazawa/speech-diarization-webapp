@@ -37,6 +37,15 @@ Requested on 2026-12-02 after the .NET 10 deployment.
 - Public email protection and audio Git exclusion remain unchanged.
 - User approved implementation, browser verification, GitHub noreply
   commit/push, and release to the existing app in the same subscription/region.
+- Live verification found a cached pre-redesign `app.css` in an existing
+  browser despite the correct new package being active. Use .NET 10's standard
+  `MapStaticAssets` and `Assets` fingerprinted stylesheet URL to invalidate
+  stale styles reliably; revalidate before releasing the correction.
+- Added an actual-host regression test that requires a fingerprinted
+  stylesheet reference and verifies its response exactly matches current CSS.
+- Cache-correction validation: 4 .NET tests passed and 5 production-mode local
+  asset/download checks passed. The stylesheet bytes and reviewed responsive
+  design are unchanged; no cache-bypass workaround is required for end users.
 
 ### Previous Operation: .NET 10 LTS Upgrade
 
@@ -273,6 +282,13 @@ Resolve and validate the project endpoint before deployment.
 
 ### Current Operation: Refined, Emoji-Free Interface
 
+- Post-deployment cache correction: existing browser CSS was confirmed stale
+  by computed `white-space: normal`, absent new selectors, and old background,
+  while an uncached request matched the new CSS hash. The root document now
+  references the .NET 10 fingerprinted asset and static asset endpoints.
+- New regression and existing security tests: exit code 0; 4 passed.
+- Actual production-mode publish asset/download checks: exit code 0; 5 passed,
+  including fingerprinted CSS equality and private file-path isolation.
 - Razor build and existing security regressions: exit code 0; 3 passed.
 - Fresh .NET 10 Linux UI publish: passed; package contains the approved sample
   and excludes tests, environment settings, and infrastructure metadata.
