@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed
+> **Status:** Validated
 
 Generated: 2026-10-20
 
@@ -12,7 +12,29 @@ application behavior and shared Azure resources.
 
 Mode: MODIFY.
 
-### Current Operation: Header Sample Link & Three-Column Workspace Layout
+### Current Operation: Desktop Viewport Fit (Eliminate Outer Page Scrollbar)
+
+Requested on 2026-12-02 after reviewing the full-screen 3-column UI during recording.
+
+- Replace fixed `calc(100dvh - 285px)` feed height on desktop (`min-width: 1024px` and
+  `min-height: 620px`) with a `100dvh` flex/grid viewport shell so `.transcription-grid`
+  and each panel's `.transcription-feed` dynamically fill exact remaining height
+  with `min-height: 0` and zero outer page scrollbar — both when idle and when
+  recording (`.note-editor` visible).
+- Tighten vertical spacing slightly on desktop header, toolbar, note editor, and
+  footer so the three columns retain generous vertical space while fitting strictly
+  within `100dvh`.
+- Preserve normal vertical page scrolling on tablet/mobile or very short windows
+  (`< 620px` height).
+- Subscription: `ME-M365CPI78642153-tkanazawa-1`
+  (`ce828cdb-bff1-4dd6-9610-1622864075a4`), Location: `swedencentral`,
+  Target app: `rg-20261020-tts0/app-20261020-tts0`.
+- Keep current package `20261202063148.zip` available for rollback; keep
+  GitHub noreply privacy and audio Git exclusion unchanged.
+- Scope and release approval: user approved GitHub noreply commit/push and
+  redeployment to `app-20261020-tts0`.
+
+### Previous Operation: Header Sample Link & Three-Column Workspace Layout
 
 Requested on 2026-12-02 after the refined SVG interface deployment.
 
@@ -305,7 +327,15 @@ Resolve and validate the project endpoint before deployment.
 
 ## 7. Validation Proof
 
-### Current Operation: Header Sample Link & Three-Column Workspace Layout
+### Current Operation: Desktop Viewport Fit (Eliminate Outer Page Scrollbar)
+
+- `.NET 10` build and regression tests: exit code 0; 4 passed, 0 failed.
+- Playwright viewport verification across `1920x950`, `1440x900`, `1280x720`, and `1024x768`:
+  - Idle state: `documentElement.scrollHeight === clientHeight` at every resolution, with footer completely visible (`14px` bottom padding).
+  - Recording state (with `.note-editor` and 15 transcript items): `documentElement.scrollHeight === clientHeight` at every resolution, zero outer scrollbar, and internal `#realtimeArea` scrolling verified.
+- Azure CLI / Bicep / ARM / what-if preflight (`validate-deployment.sh`): `OVERALL: PASS`, executed `2026-12-02T15:55:26+09:00` to `2026-12-02T15:56:31+09:00`.
+
+### Previous Operation: Header Sample Link & Three-Column Workspace Layout
 
 - `.NET 10` build and regression tests (`dotnet test .\20251204-speech2text.sln --no-restore --configuration Release`): exit code 0; 4 passed, 0 failed.
 - Local published-app static asset & sample download tests: exit code 0; 5 passed.
