@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated
+> **Status:** Deployed
 
 Generated: 2026-10-20
 
@@ -13,6 +13,14 @@ application behavior and shared Azure resources.
 Mode: MODIFY.
 
 ### Current Operation: .NET 10 LTS Upgrade
+
+- Validated source commit: `4b0b60a83aa2d943182150487f7aaa2e3d912c6f`,
+  pushed to GitHub with verified noreply author/committer metadata.
+- Re-ran tests after committing: 3 passed, then republished that exact source.
+- Final ZIP SHA256:
+  `5afbc0d30eb25a33d01139df33b1b50c7fef7b0f50cb2f91a3c5fecff2823de6`.
+- Final application DLL SHA256:
+  `bbe90a9d46b17bb6594b796d9980fe0386c7decddcef5ad275f4b993d5be035e`.
 
 Requested on 2026-12-02 after the security-fix redeployment.
 
@@ -44,6 +52,8 @@ Requested on 2026-12-02 after the security-fix redeployment.
   and https://learn.microsoft.com/aspnet/core/migration/90-to-100.
   The application is interactive-server Blazor, not standalone WebAssembly;
   WebAssembly-only boot/environment changes do not apply.
+- Runtime cutover and real Speech/Foundry verification completed successfully;
+  see Section 11.
 
 ### Previous Operation: Code-Only Security Redeployment
 
@@ -80,8 +90,8 @@ Requested on 2026-12-02 after commit and push.
 - Release tests and the Linux publish passed. Both NuGet's transitive advisory
   audit and an independent 63-package advisory scan found no known remaining
   dependency CVEs.
-- The runtime remains .NET 8, which ended support on 2026-11-10; a runtime
-  upgrade is a separate follow-up, not a confirmed package vulnerability.
+- At this security-only revision the runtime remained .NET 8. Its subsequent
+  completed upgrade to .NET 10 LTS is recorded in Section 11.
 - The revision was first committed to Git only, then redeployed with explicit
   user approval. The deployed security-fix verification is recorded in
   Section 10.
@@ -561,5 +571,49 @@ Completed: `2026-10-20T15:29:30+09:00`.
 - Removed the synthetic stream override, closed its AudioContext, and restored
   the primary browser tab to the normal public application.
 - Final live settings check completed at `2026-12-02T12:53:25+09:00`.
-- No runtime upgrade was performed; .NET 8 lifecycle remediation remains a
-  separate follow-up.
+- No runtime upgrade was performed in that security-only deployment. The
+  subsequent .NET 10 LTS cutover is recorded below.
+
+## 11. Verified .NET 10 LTS Deployment
+
+Completed verification: `2026-12-02T13:26:31+09:00`.
+
+- Source commit: `4b0b60a83aa2d943182150487f7aaa2e3d912c6f`.
+- URL: https://app-20261020-tts0.azurewebsites.net/
+- Deployment ID: `da77a1ba-8777-4e58-9dc3-c3ea5a066d70`.
+- Package upload completed `2026-12-02T04:21:16Z`, status 4, complete and active.
+- Active package: `20261202042109.zip`.
+- Azure runtime setting is now `DOTNETCORE|10.0`; Always On and WebSockets
+  remain enabled. The active runtime configuration requires both
+  Microsoft.NETCore.App and Microsoft.AspNetCore.App 10.0, with no configured
+  major-version roll-forward override.
+- Downloaded and inspected the actual active Azure ZIP. Its complete ZIP and
+  application DLL hashes match the final committed build recorded above.
+- The new package was uploaded without restarting first, then only this app's
+  runtime was changed to .NET 10 and the app restarted.
+- Existing `proj-tts0`, agent/model, managed identity, two resource-scoped
+  roles, public access, approved sample bytes, and shared plan are unchanged.
+- The previous security-fixed .NET 8 package `20261202034715.zip` remains
+  available for rollback; no rollback was needed.
+
+### .NET 10 Verification Results
+
+- Release build/security regressions: exit code 0; 3 passed.
+- Local published .NET 10 HTTP/download tests: exit code 0; 4 passed.
+- Production HTTP/assets/download/RBAC tests: exit code 0; 7 passed.
+- NuGet direct/transitive audit and focused direct-package advisory scan found
+  no known vulnerable packages.
+- Verified native Speech SDK realtime recognition on the actual .NET 10
+  worker using the first 20 seconds of the already-public test sample.
+- Fast Transcription diarization and the existing Foundry GPT-4o summary
+  completed successfully with the expected summary sections.
+- A second browser circuit with matching ARR affinity remained empty while
+  the speaker circuit received transcription; its copy and summary controls
+  stayed disabled. The prior circuit-isolation security fix is preserved.
+- No physical microphone was accessed. The synthetic stream was removed,
+  AudioContext closed, observer navigated away, and the primary tab restored
+  to the normal public application.
+- Native SDK/package upgrades beyond the matching ASP.NET Core test host were
+  not needed. No machine-wide SDK/runtime installation or removal was done.
+- Known gaps: physical-device permissions, manually labeled recognition
+  accuracy, and sustained/concurrent load remain outside this validation.
