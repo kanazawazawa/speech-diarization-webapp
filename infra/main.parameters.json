@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "location": { "value": "swedencentral" },
+    "resourceGroupName": { "value": "rg-20261020-tts0" },
+    "appName": { "value": "app-20261020-tts0" },
+    "speechName": { "value": "speech-20261020-tts0" },
+    "appServicePlanResourceId": {
+      "value": "/subscriptions/ce828cdb-bff1-4dd6-9610-1622864075a4/resourceGroups/rg-shared/providers/Microsoft.Web/serverFarms/plan-shared-swd"
+    },
+    "foundryResourceGroupName": { "value": "rg-foundry" },
+    "foundryAccountName": { "value": "foundry-shared-swd" },
+    "foundryProjectName": { "value": "proj-tts0" },
+    "foundryProjectEndpoint": {
+      "value": "https://foundry-shared-swd.services.ai.azure.com/api/projects/proj-tts0"
+    },
+    "foundryAgentName": { "value": "agent-20261020-tts0" }
+  }
+}

@@ -1,0 +1,395 @@
+# Azure Deployment Plan
+
+> **Status:** Deployed
+
+Generated: 2026-10-20
+
+## 1. Project Overview
+
+Redeploy the existing .NET 8 Blazor Server speech transcription, diarization,
+and summarization demo to a new Azure environment. Preserve the existing
+application behavior and shared Azure resources.
+
+Mode: MODIFY.
+
+### Source-Only Security Revision: 2026-12-02
+
+- Corrected the shared Speech service lifetime to a Blazor circuit scope,
+  isolated recording filenames, and added asynchronous resource cleanup.
+- Three actual-host regression tests cover cross-circuit event isolation,
+  concurrent recording separation, and scope disposal without Azure calls.
+- Release tests and the Linux publish passed. Both NuGet's transitive advisory
+  audit and an independent 63-package advisory scan found no known remaining
+  dependency CVEs.
+- The runtime remains .NET 8, which ended support on 2026-11-10; a runtime
+  upgrade is a separate follow-up, not a confirmed package vulnerability.
+- This revision is being committed to Git only. Azure has not been redeployed
+  with the circuit-isolation security fix.
+
+### Revision: Sample Audio and Foundry Project Correction
+
+Requested on 2026-10-20:
+
+- Publish the user-supplied WAV as an explicitly downloadable test sample in
+  the existing application, using an ASCII filename.
+- Replace the application project's `proj-default` reference with the user's
+  requested existing `proj-tts0` project.
+- Keep the same subscription, Sweden Central location, web app, Speech account,
+  shared hosting plan, and existing GPT-4o model deployment.
+- Existing `proj-tts0` is Succeeded and its project endpoint is
+  `https://foundry-shared-swd.services.ai.azure.com/api/projects/proj-tts0`.
+  Its agent list is empty; create `agent-20261020-tts0` there with the existing
+  `gpt-4o` model deployment and the current repository instructions.
+- One supplied WAV: 17,854,162 bytes, approximately 93 seconds, 48 kHz,
+  16-bit stereo. Publish it as `emergency-conversation.wav` without
+  transcoding, preserving SHA256
+  `7f6b46519396d947c17ee42e6feac3de18bf1af1155c5702f64dd310fa98e9aa`.
+- Add a visible download link below the main header and a fixed download route
+  that serves the approved file as `audio/wav`, with Content-Disposition
+  attachment and HTTP byte-range support. Do not add arbitrary file access or
+  an upload feature.
+- Package only this approved sample, not the audio inbox. The user explicitly
+  confirmed this is their own voice and fictional test content, approved public
+  redistribution, and approved deleting the obsolete application-specific
+  agent and role from `proj-default` after successful migration.
+- Updated on 2026-12-02: exclude the sample from Git while retaining the local
+  file, publish asset, and deployed download. New checkouts must obtain the
+  approved sample separately before building or publishing, as documented in
+  README. No Azure redeployment is required for this Git-only change.
+- Validate the download's headers, byte length, SHA256, browser link, and
+  published package contents, then verify summarization against `proj-tts0`.
+- Confirm public redistribution of the supplied audio and whether to remove
+  this application's obsolete role assignment and agent from `proj-default`.
+- Preserve the previous deployment results below as historical evidence until
+  the updated deployment has passed validation.
+- Capacity delta: zero new resource groups, web apps, workers, Speech accounts,
+  Foundry projects, or model deployments. One new project-scoped role is needed;
+  remove the former project-scoped role only with approval. Existing hosting
+  and regional quotas are unchanged.
+
+## 2. Requirements and Approval
+
+- Subscription: ME-M365CPI78642153-tkanazawa-1
+  (`ce828cdb-bff1-4dd6-9610-1622864075a4`).
+- Location: `swedencentral`.
+- New resource group: `rg-20261020-tts0`.
+- Classification: small, cost-conscious demonstration environment.
+- Access: publicly accessible without authentication, explicitly selected by
+  the user. Keep the application's privacy notice and demo-only restrictions.
+- Authentication to Azure dependencies: system-assigned managed identity.
+- Existing resources must not be deleted, resized, or have existing agents or
+  model deployments overwritten, except the specifically approved obsolete
+  application agent and its role assignment during the proj-tts0 correction.
+- User approved this subscription, location, resource scope, project/model
+  reuse, scoped role assignments, and repository deployment documentation
+  through the confirmation form on 2026-10-20.
+
+## 3. Components Detected
+
+| Component | Technology | Source |
+|-----------|------------|--------|
+| Web UI and server | .NET 8, Blazor Server | `Program.cs`, `Components/` |
+| Transcription and diarization | Speech SDK 1.47.0, Fast Transcription API | `Services/SpeechRecognitionService.cs` |
+| Summarization | Azure.AI.Projects 1.2.0-beta.4, Foundry agent | `Services/SummarizationService.cs` |
+
+## 4. Recipe Selection
+
+Selected: AZCLI.
+
+Use explicitly scoped CLI operations and subscription-scoped Bicep templates
+to reuse an existing cross-resource-group App Service plan and Foundry project.
+Publish for Linux rather than following the old Windows deployment diagram.
+Do not introduce a new hosting plan, container registry, or model.
+
+## 5. Architecture
+
+| Component | Resource | Action |
+|-----------|----------|--------|
+| App Service plan | `rg-shared/plan-shared-swd`, Linux P1v4 | Reuse unchanged |
+| Web app | `rg-20261020-tts0/app-20261020-tts0` | Create after name and capacity checks |
+| Speech | `rg-20261020-tts0/speech-20261020-tts0`, S0 | Create with custom endpoint and identity authentication |
+| Foundry account | `rg-foundry/foundry-shared-swd` | Reuse unchanged |
+| Foundry project | `proj-tts0` | Reuse, replacing the former proj-default reference |
+| Summary agent | Dedicated new agent for this application | Create without modifying other agents |
+| Summary model | Existing `gpt-4o`, version `2024-11-20` | Reuse deployment unchanged |
+
+Foundry account endpoint:
+`https://foundry-shared-swd.services.ai.azure.com/`.
+
+The app requires the project endpoint, not only the account endpoint.
+Resolve and validate the project endpoint before deployment.
+
+## 6. Provisioning Limit Checklist
+
+| Resource type | New quantity | Total after deployment | Limit/capacity evidence |
+|---------------|--------------|------------------------|-------------------------|
+| Microsoft.Resources/resourceGroups | 1 | 25 | 980 per subscription; CLI inventory + official service limits |
+| Microsoft.Web/sites on shared plan | 1 | 6 on this plan | Premium has no fixed app-count limit; existing 2 workers are reused, no new workers requested |
+| Microsoft.CognitiveServices/accounts in Sweden Central | 1 | 5 | `az cognitiveservices usage list`: 4 used / 200 allowed |
+| Foundry model deployments | 0 | Unchanged | Existing GPT-4o deployment is Succeeded |
+| Foundry projects | 0 | Unchanged | Existing proj-default is Succeeded |
+| Scoped role assignments | 2 | 124 subscription-wide | CLI inventory: 122; 4,000 per subscription documented limit |
+
+- Invoked azure-quotas. Microsoft.Web quota API reports
+  `isQuotaApplicable: false`; no compute scale-out is requested.
+- Microsoft.CognitiveServices quota API returns BadRequest, so the supported
+  Cognitive Services regional usage API supplied actual account usage/limit.
+- App and Speech custom-subdomain availability checks both succeeded.
+- The operator has Owner on the subscription and can assign scoped roles.
+- Existing subscription policy assignments cover databases; no applicable
+  region, tag, SKU, or public-access deny policy was found.
+- The plan is Linux P1v4, Ready, with 5 sites and 2 workers.
+- App Service explicitly lists `DOTNETCORE|8.0` as supported until 2026-11-10.
+- Sources: Azure CLI live resource/usage/permission queries, plus
+  https://learn.microsoft.com/azure/azure-resource-manager/management/azure-subscription-service-limits
+
+### Tooling and Runtime Checks
+
+- Baseline `dotnet build --no-restore --configuration Release --nologo` passed
+  with zero warnings/errors.
+- Local PowerShell execution policy prevented running the Foundry setup
+  script; no execution policy was changed. The deployment uses direct CLI
+  commands and Bicep rather than executing local scripts.
+- Foundry MCP failed to initialize its credentials. Use the authenticated Azure
+  CLI / supported Foundry REST API as the documented fallback.
+- Speech SDK Linux dependencies include OpenSSL and ALSA. Verify the live
+  worker's native-library loading and actual transcription after deployment.
+
+## Execution Checklist
+
+- [x] Inspect repository and existing Azure resources.
+- [x] Confirm subscription, region, public access, and deployment scope.
+- [x] Complete quota, policy, naming, runtime, and permission checks.
+- [x] Prepare reproducible deployment artifacts.
+- [x] Verify Linux native Speech SDK dependencies and publish contents.
+- [x] Build and perform local functional checks.
+- [x] Invoke azure-validate and record actual validation proof.
+- [x] All validation checks pass
+  - [x] Core validation: CLI, authentication, Bicep build, ARM validate, what-if.
+  - [x] Docker build: not applicable; managed .NET App Service runtime.
+  - [x] Azure Policy validation.
+- [x] Create approved resources and scoped role assignments.
+- [x] Create a dedicated summary agent using existing GPT-4o.
+- [x] Deploy and verify HTTPS, UI, Speech, Foundry, and RBAC.
+- [x] Update directly related README instructions and deployment results.
+
+## 7. Validation Proof
+
+### Current Revision: Sample Download and proj-tts0
+
+- User approved public distribution of their own fictional test audio and
+  removal of only the obsolete application-specific agent and role.
+- Linux publish: PASS; 38 ZIP entries with correct path separators.
+- Packaged sample: 17,854,162 bytes; SHA256 matches the approved source.
+- No environment-specific configuration or inbox files are packaged.
+- Local published-app integration tests: 4 passed, 0 failed, exit code 0.
+  Covered HEAD/attachment/MIME, full-download SHA256, 206 byte ranges,
+  416 invalid ranges, and 404 for unlisted/private file paths.
+- Temporary local test process was stopped after testing.
+- Bicep compilation with `proj-tts0` parameters: PASS.
+- Formal ARM validation and what-if: PASS, run between
+  `2026-10-20T15:17:01+09:00` and `2026-10-20T15:19:44+09:00`.
+- The complete template validates. Its helper reports nested property-level
+  changes as create/delete counts; structured review confirms zero resource
+  deletes. To avoid reapplying unrelated Speech and app defaults, execute only
+  the existing `foundry-access.bicep` module for `proj-tts0`, then update the
+  existing app's Foundry endpoint and deploy the package.
+- Targeted role-module ARM validation: Succeeded. Targeted what-if creates
+  exactly one project-scoped role assignment and modifies/deletes no resources.
+- The targeted role has Foundry User data access only on `proj-tts0`. The
+  existing Speech account, hosting plan, model deployment, and Speech role are
+  not deployment targets for this revision.
+- Deployment and obsolete-artifact cleanup: completed; see Section 9.
+
+#### Revision Validation Checklist
+
+- [x] All revision validation checks pass
+  - [x] Core CLI/authentication/Bicep/ARM validate/what-if checks.
+  - [x] Application build and exact packaged-audio checks.
+  - [x] Docker: not applicable; existing managed App Service runtime.
+  - [x] Static roles: Foundry User on proj-tts0, Speech User unchanged.
+  - [x] Azure Policy preflight.
+
+### Initial Deployment Validation History
+
+Pre-validation preparation checks completed on 2026-10-20:
+
+- `dotnet publish .\20251204-speech2text.csproj --configuration Release
+  --runtime linux-x64 --self-contained false --output .\publish --nologo`:
+  passed.
+- `az bicep build --file .\infra\main.bicep --outfile .\obj\deployment.json`:
+  passed after correcting a Bicep symbol/function name collision.
+- Publish inventory assertions: no environment-specific appsettings files or
+  infra directory; `agent-instructions.md` and the Linux Speech native library
+  are present.
+- Local published app `/health` in public mode: HTTP 200, body `Healthy`.
+  The temporary process was stopped after the check.
+- Foundry REST `GET /agents?api-version=v1` using the Azure CLI identity:
+  passed; dedicated agent name is not already present.
+- Linux deployment ZIP prepared and audited; final packaging uses MSBuild's
+  cross-platform ZipDirectory task.
+
+Formal azure-validate checks:
+
+- Started: `2026-10-20T11:58:47+09:00`.
+- Completed: `2026-10-20T11:59:46+09:00`.
+- Command: the skill's `validate-deployment.sh --scope sub --location
+  swedencentral --subscription ce828cdb-bff1-4dd6-9610-1622864075a4`,
+  executed with Git Bash.
+- Azure CLI available: PASS.
+- Authentication and confirmed subscription: PASS.
+- Bicep compilation: PASS.
+- `az deployment sub validate`: PASS.
+- `az deployment sub what-if`: PASS, 8 creates, 0 modifies, 0 deletes.
+- Existing shared resources are references, not update targets.
+- Applicable policy validation: PASS through ARM preflight.
+- Docker build: not applicable.
+- Static role verification: PASS.
+- ZIP inventory: 37 entries, correct root, no environment-specific settings.
+- ZIP SHA256:
+  `338BEFDC9F39283E108BA679486AAEA1500E9F330DA732D2EDC675137EC3AFA4`.
+- Core validation helper verdict: `OVERALL: PASS`.
+
+### Role Assignment Verification
+
+- Application system-assigned identity receives Cognitive Services Speech User
+  (`f2dc8367-1007-4938-bd23-fe263f013447`) only on its Speech account. This
+  includes realtime frontend and transcription data operations without key
+  management permissions.
+- The same identity receives Foundry User
+  (`53ca6127-db72-4b80-b1b0-d745d6d5456d`) only on `proj-default`. The existing
+  SDK reads agent definitions and invokes Responses; the interaction-only
+  Foundry Agent Consumer role is insufficient for the definition lookup.
+- No application identity receives resource-group or subscription-wide roles.
+- Static role review: passed.
+- PowerShell Core is not installed. The provided Bash validation workflow runs
+  successfully through installed Git Bash without changing execution policies.
+
+## 8. Initial Deployment Results (History)
+
+- Application: https://app-20261020-tts0.azurewebsites.net/
+- Health: https://app-20261020-tts0.azurewebsites.net/health
+- Infrastructure deployment: `speech-20261020-tts0`, Succeeded.
+- Application package deployment:
+  `bae6cab3-ccb9-4c52-a9d2-a8cadff7b84a`, status 4, complete and active,
+  completed `2026-10-20T03:12:44Z`.
+- Dedicated Foundry agent: `agent-20261020-tts0`, version `1`, model `gpt-4o`.
+- Application identity: `de3f514c-5ef7-40f4-a125-dcaeca98e28c`.
+- Access: public without Basic or Entra authentication, as approved.
+- No shared hosting-plan settings, existing model deployments, or existing
+  agents were overwritten.
+
+### Deployment Fixes Verified
+
+- Windows PowerShell Compress-Archive generated backslash-separated ZIP
+  entries, causing Linux static assets to return 404. The project now packages
+  Linux publishes with MSBuild ZipDirectory. The final archive was checked
+  for forward-slash entry names, correct root layout, included browser assets,
+  and excluded environment-specific settings.
+- Both app workers were restarted to mount the corrected package. The existing
+  shared plan was not restarted or resized.
+- The CLI's initial startup-status tracking did not finish after SCM had
+  confirmed deployment success. Only the local tracking process was stopped.
+  Subsequent deployment used asynchronous submission without status tracking;
+  actual SCM completion, HTTP readiness, and browser workflows were verified
+  separately.
+- Agent creation initially rejected PowerShell's decorated Get-Content value.
+  Reading the instruction text as a plain string and asserting the serialized
+  JSON type resolved the request. No existing agent was changed.
+
+### Live Role Verification
+
+Passed: the application identity has exactly two assignments:
+
+1. Cognitive Services Speech User on `speech-20261020-tts0`.
+2. Foundry User on `foundry-shared-swd/projects/proj-default`.
+
+There are no resource-group or subscription-wide application roles.
+
+### Runtime Validation Evidence
+
+Strategy: exercise the actual Azure deployment, not mocked service responses.
+Use dependency-free Node HTTP/RBAC checks and the integrated Playwright browser
+against the production URL. Use only locally synthesized fictional Japanese
+speech and a fictional correction note. No real microphone or personal data
+is used.
+
+- Node: v24.16.0.
+- Docker: unavailable and not required; the infrastructure tier is actual Azure.
+- Browser: integrated Playwright MCP; no new browser packages were installed.
+- Three runnable Node test files: public access/HTTPS/health, HTML/static
+  assets, and exact resource-scoped identity roles.
+- `node --test` across all three files: exit code 0, 3 passed, 0 failed,
+  0 skipped.
+- Browser flow: privacy consent -> synthetic microphone stream -> realtime
+  transcription -> correction note -> stop recording -> Fast Transcription
+  diarization -> GPT-4o summary: PASS. Browser MCP reports call success rather
+  than a process exit code.
+- Actual Japanese realtime text and a labeled diarized transcript were
+  displayed. The final summary contained the expected sections, fictional
+  symptom, temperature, and follow-up interval.
+- Native Speech SDK execution and both Speech APIs succeeded on Linux; no
+  additional native-library installation was needed.
+- HTTP redirects to HTTPS, `/health` returns 200/Healthy without credentials,
+  and all three local CSS/JS assets return 200.
+- Scope limitation: a single synthesized voice was used. Physical microphone
+  permissions, multi-speaker accuracy, sustained load, and production security
+  were not certified.
+- Synthetic microphone injection was removed and the browser returned to the
+  normal public application. Both loopback-only audio helpers were stopped.
+
+## 9. Current Deployment Results: Sample Audio and proj-tts0
+
+Completed: `2026-10-20T15:29:30+09:00`.
+
+- Application: https://app-20261020-tts0.azurewebsites.net/
+- Download:
+  https://app-20261020-tts0.azurewebsites.net/samples/emergency-conversation.wav
+- Package deployment: `4bd0c22c-71da-45af-8332-2d2a53fee418`, status 4,
+  complete and active, completed `2026-10-20T06:22:27Z`.
+- Package SHA256:
+  `38EE202D255B650C95CEBA7644E0DBAF4D8D0DF58D82CA3880705DF99E6D7445`.
+- The sample's full public download is byte-identical to the approved inbox
+  file; length 17,854,162 bytes and SHA256
+  `7f6b46519396d947c17ee42e6feac3de18bf1af1155c5702f64dd310fa98e9aa`.
+- Download uses `audio/wav`, Content-Disposition attachment, GET/HEAD, and
+  byte-range processing. Unknown sample paths and the private asset directory
+  are not publicly served.
+- Corrected project endpoint:
+  `https://foundry-shared-swd.services.ai.azure.com/api/projects/proj-tts0`.
+- Dedicated agent in proj-tts0: `agent-20261020-tts0`, version 1, active,
+  model `gpt-4o`. Its instruction text was round-trip verified against the
+  UTF-8 repository source.
+- Live identity roles verified: exactly Cognitive Services Speech User on
+  the existing Speech account and Foundry User on proj-tts0.
+- The old role assignment
+  `c9438649-bbe2-58fa-91ab-7f9f81784499` was removed only after successful
+  summarization in the corrected environment.
+- The old dedicated proj-default agent was deleted with approval; its GET
+  returns 404. The new proj-tts0 agent remains active. No project, shared model,
+  hosting-plan settings, or other agent was deleted or overwritten.
+
+### Current Runtime Validation
+
+- Local published-app suite: exit code 0, 4 passed, 0 failed.
+- Final live Node suite: exit code 0, 7 passed, 0 failed, 0 skipped, across four
+  runnable test files.
+- Coverage: public HTTPS/health, unchanged browser assets, exact role scopes,
+  attachment headers, full audio SHA256, valid and invalid ranges, and private
+  file-path isolation.
+- Browser MCP verified the visible sample card, exact link target and download
+  filename, then replayed all 92.99 seconds of the publicly approved sample
+  through a synthetic microphone stream.
+- Realtime transcription, labeled diarization, and the expected GPT-4o summary
+  sections completed successfully through the deployed application.
+- The browser was hidden, so event dispatch and timer-based waits were used
+  instead of visibility-dependent animation-frame waits.
+- The first live download probe ran before all workers had finished refreshing
+  and returned 404. After checking the actual new route's readiness, all four
+  download tests and the final seven-test suite passed without code fallbacks.
+- Node v24.16.0 and integrated Playwright were used against real Azure.
+  Docker is unavailable and was not needed; no mock cloud services were used.
+- No physical microphone was accessed. The injected stream was removed, its
+  AudioContext closed, and the browser restored to the normal application.
+- Known gaps: physical device permissions, audio-recognition accuracy against
+  a manually labeled reference, and sustained/concurrent load were not tested.

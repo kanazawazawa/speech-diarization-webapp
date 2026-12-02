@@ -10,6 +10,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddHealthChecks();
+
 // Enable detailed Blazor errors for debugging
 builder.Services.AddServerSideBlazor()
     .AddCircuitOptions(options => 
@@ -18,7 +20,7 @@ builder.Services.AddServerSideBlazor()
     });
 
 // Add Speech Service
-builder.Services.AddSingleton<SpeechRecognitionService>();
+builder.Services.AddScoped<SpeechRecognitionService>();
 
 // Add Summarization Service
 builder.Services.AddSingleton<SummarizationService>();
@@ -75,6 +77,15 @@ app.UseAntiforgery();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+app.MapHealthChecks("/health");
+
+app.MapMethods("/samples/emergency-conversation.wav", ["GET", "HEAD"], () =>
+    Results.File(
+        Path.Combine(app.Environment.ContentRootPath, "SampleAudio", "emergency-conversation.wav"),
+        contentType: "audio/wav",
+        fileDownloadName: "emergency-conversation.wav",
+        enableRangeProcessing: true));
+
 app.Run();
 
 void CleanupOldAudioFiles()
@@ -92,6 +103,7 @@ void CleanupOldAudioFiles()
                 File.Delete(file);
                 Console.WriteLine($"古い音声ファイルを削除しました: {file}");
             }
+
             catch (Exception ex)
             {
                 Console.WriteLine($"ファイル削除エラー: {ex.Message}");
@@ -104,3 +116,4 @@ void CleanupOldAudioFiles()
     }
 }
 
+public partial class Program { }

@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace Speech2Text.Services;
 
-public class SpeechRecognitionService
+public class SpeechRecognitionService : IAsyncDisposable
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<SpeechRecognitionService> _logger;
@@ -17,7 +17,9 @@ public class SpeechRecognitionService
     private PushAudioInputStream? _pushStream;
     private AudioConfig? _audioConfig;
     private readonly ConcurrentQueue<byte[]> _audioBuffer = new();
+    private readonly SemaphoreSlim _recognitionLock = new(1, 1);
     private bool _isRecognizing;
+    private bool _disposed;
 
     public event Action<string, string>? OnTranscriptionReceived;
     public event Action<string, string>? OnTranscribing;
@@ -30,105 +32,127 @@ public class SpeechRecognitionService
 
     public async Task StartRecognitionAsync()
     {
-        if (_isRecognizing) return;
-
-        // 録音バッファをクリア
-        while (_audioBuffer.TryDequeue(out _)) { }
-
-        var endpoint = _configuration["AzureSpeech:Endpoint"];
-        var resourceId = _configuration["AzureSpeech:ResourceId"];
-        var language = _configuration["Recognition:Language"] ?? "ja-JP";
-
-        if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(resourceId))
+        await _recognitionLock.WaitAsync();
+        try
         {
-            throw new InvalidOperationException("Speech configuration is missing (Endpoint and ResourceId required)");
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_isRecognizing) return;
+
+            _audioBuffer.Clear();
+
+            var endpoint = _configuration["AzureSpeech:Endpoint"];
+            var resourceId = _configuration["AzureSpeech:ResourceId"];
+            var language = _configuration["Recognition:Language"] ?? "ja-JP";
+
+            if (string.IsNullOrEmpty(endpoint) || string.IsNullOrEmpty(resourceId))
+            {
+                throw new InvalidOperationException("Speech configuration is missing (Endpoint and ResourceId required)");
+            }
+
+            // Azure AD認証トークンを取得
+            var credential = new DefaultAzureCredential();
+            var tokenContext = new TokenRequestContext(new[] { "https://cognitiveservices.azure.com/.default" });
+            var accessToken = await credential.GetTokenAsync(tokenContext);
+            _logger.LogInformation("Azure AD token acquired for Speech service");
+
+            var speechConfig = SpeechConfig.FromEndpoint(new Uri(endpoint));
+            speechConfig.AuthorizationToken = $"aad#{resourceId}#{accessToken.Token}";
+            speechConfig.SpeechRecognitionLanguage = language;
+        
+            // 話者ダイアライゼーションの設定を強化
+            speechConfig.SetProperty(PropertyId.SpeechServiceResponse_DiarizeIntermediateResults, "true");
+            speechConfig.SetProperty("DiarizationMode", "Identity");
+            speechConfig.SetProperty(PropertyId.SpeechServiceConnection_EnableAudioLogging, "true");
+        
+            // 話者の最小・最大人数を設定（3人想定）
+            speechConfig.SetProperty("MinSpeakers", "2");
+            speechConfig.SetProperty("MaxSpeakers", "5");
+
+            // Create push stream for audio data from browser
+            _pushStream = AudioInputStream.CreatePushStream(AudioStreamFormat.GetWaveFormatPCM(16000, 16, 1));
+            _audioConfig = AudioConfig.FromStreamInput(_pushStream);
+
+            _conversationTranscriber = new ConversationTranscriber(speechConfig, _audioConfig);
+
+            // Transcribing: リアルタイムの途中経過
+            _conversationTranscriber.Transcribing += (s, e) =>
+            {
+                if (e.Result.Reason == ResultReason.RecognizingSpeech && !string.IsNullOrWhiteSpace(e.Result.Text))
+                {
+                    OnTranscribing?.Invoke(e.Result.Text, e.Result.SpeakerId ?? "Unknown");
+                    _logger.LogDebug("[Transcribing] Speaker: {SpeakerId}, Text: {Text}", e.Result.SpeakerId, e.Result.Text);
+                }
+            };
+
+            // Transcribed: 確定した結果
+            _conversationTranscriber.Transcribed += (s, e) =>
+            {
+                if (e.Result.Reason == ResultReason.RecognizedSpeech && !string.IsNullOrWhiteSpace(e.Result.Text))
+                {
+                    OnTranscriptionReceived?.Invoke(e.Result.Text, e.Result.SpeakerId ?? "Unknown");
+                    _logger.LogInformation("[Transcribed] Speaker: {SpeakerId}, Text: {Text}", e.Result.SpeakerId, e.Result.Text);
+                }
+            };
+
+            _conversationTranscriber.Canceled += (s, e) =>
+            {
+                _logger.LogWarning("Recognition canceled: {Reason}", e.Reason);
+                if (e.Reason == CancellationReason.Error)
+                {
+                    _logger.LogError("Speech recognition error: {ErrorDetails}", e.ErrorDetails);
+                }
+            };
+
+            await _conversationTranscriber.StartTranscribingAsync();
+            _isRecognizing = true;
         }
-
-        // Azure AD認証トークンを取得
-        var credential = new DefaultAzureCredential();
-        var tokenContext = new TokenRequestContext(new[] { "https://cognitiveservices.azure.com/.default" });
-        var accessToken = await credential.GetTokenAsync(tokenContext);
-        _logger.LogInformation("Azure AD token acquired for Speech service");
-
-        var speechConfig = SpeechConfig.FromEndpoint(new Uri(endpoint));
-        speechConfig.AuthorizationToken = $"aad#{resourceId}#{accessToken.Token}";
-        speechConfig.SpeechRecognitionLanguage = language;
-        
-        // 話者ダイアライゼーションの設定を強化
-        speechConfig.SetProperty(PropertyId.SpeechServiceResponse_DiarizeIntermediateResults, "true");
-        speechConfig.SetProperty("DiarizationMode", "Identity");
-        speechConfig.SetProperty(PropertyId.SpeechServiceConnection_EnableAudioLogging, "true");
-        
-        // 話者の最小・最大人数を設定（3人想定）
-        speechConfig.SetProperty("MinSpeakers", "2");
-        speechConfig.SetProperty("MaxSpeakers", "5");
-
-        // Create push stream for audio data from browser
-        _pushStream = AudioInputStream.CreatePushStream(AudioStreamFormat.GetWaveFormatPCM(16000, 16, 1));
-        _audioConfig = AudioConfig.FromStreamInput(_pushStream);
-
-        _conversationTranscriber = new ConversationTranscriber(speechConfig, _audioConfig);
-
-        // Transcribing: リアルタイムの途中経過
-        _conversationTranscriber.Transcribing += (s, e) =>
+        finally
         {
-            if (e.Result.Reason == ResultReason.RecognizingSpeech && !string.IsNullOrWhiteSpace(e.Result.Text))
+            try
             {
-                OnTranscribing?.Invoke(e.Result.Text, e.Result.SpeakerId ?? "Unknown");
-                _logger.LogDebug("[Transcribing] Speaker: {SpeakerId}, Text: {Text}", e.Result.SpeakerId, e.Result.Text);
+                if (!_isRecognizing)
+                    DisposeRecognitionResources();
             }
-        };
-
-        // Transcribed: 確定した結果
-        _conversationTranscriber.Transcribed += (s, e) =>
-        {
-            if (e.Result.Reason == ResultReason.RecognizedSpeech && !string.IsNullOrWhiteSpace(e.Result.Text))
+            finally
             {
-                OnTranscriptionReceived?.Invoke(e.Result.Text, e.Result.SpeakerId ?? "Unknown");
-                _logger.LogInformation("[Transcribed] Speaker: {SpeakerId}, Text: {Text}", e.Result.SpeakerId, e.Result.Text);
+                _recognitionLock.Release();
             }
-        };
-
-        _conversationTranscriber.Canceled += (s, e) =>
-        {
-            _logger.LogWarning("Recognition canceled: {Reason}", e.Reason);
-            if (e.Reason == CancellationReason.Error)
-            {
-                _logger.LogError("Speech recognition error: {ErrorDetails}", e.ErrorDetails);
-            }
-        };
-
-        await _conversationTranscriber.StartTranscribingAsync();
-        _isRecognizing = true;
+        }
     }
 
     public async Task StopRecognitionAsync()
     {
-        if (!_isRecognizing) return;
-
-        if (_conversationTranscriber != null)
+        await _recognitionLock.WaitAsync();
+        try
         {
-            await _conversationTranscriber.StopTranscribingAsync();
-            _conversationTranscriber.Dispose();
-            _conversationTranscriber = null;
+            try
+            {
+                if (_isRecognizing && _conversationTranscriber != null)
+                    await _conversationTranscriber.StopTranscribingAsync();
+            }
+            finally
+            {
+                DisposeRecognitionResources();
+            }
         }
-
-        _pushStream?.Close();
-        _audioConfig?.Dispose();
-        
-        _isRecognizing = false;
+        finally
+        {
+            _recognitionLock.Release();
+        }
     }
 
     public async Task<string?> SaveRecordingToFileAsync()
     {
-        if (_audioBuffer.IsEmpty)
-        {
-            _logger.LogWarning("No audio data in buffer");
-            return null;
-        }
-
+        await _recognitionLock.WaitAsync();
         try
         {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_audioBuffer.IsEmpty)
+            {
+                _logger.LogWarning("No audio data in buffer");
+                return null;
+            }
+
             // バッファから全音声データを取得
             var allAudioData = new List<byte>();
             while (_audioBuffer.TryDequeue(out var chunk))
@@ -140,7 +164,7 @@ public class SpeechRecognitionService
 
             // WAVファイルとして保存
             var tempDir = Path.GetTempPath();
-            var fileName = $"recording_{DateTime.Now:yyyyMMddHHmmss}.wav";
+            var fileName = $"recording_{Guid.NewGuid():N}.wav";
             var filePath = Path.Combine(tempDir, fileName);
 
             await CreateWavFileAsync(filePath, allAudioData.ToArray(), 16000, 1, 16);
@@ -151,13 +175,17 @@ public class SpeechRecognitionService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error saving recording");
-            return null;
+            throw;
+        }
+        finally
+        {
+            _recognitionLock.Release();
         }
     }
 
     private async Task CreateWavFileAsync(string filePath, byte[] pcmData, int sampleRate, int channels, int bitsPerSample)
     {
-        using var fileStream = new FileStream(filePath, FileMode.Create, FileAccess.Write);
+        using var fileStream = new FileStream(filePath, FileMode.CreateNew, FileAccess.Write);
         using var writer = new BinaryWriter(fileStream);
 
         // WAVヘッダーを書き込み
@@ -184,19 +212,66 @@ public class SpeechRecognitionService
 
     public async Task ProcessAudioDataAsync(byte[] audioData)
     {
-        if (_pushStream != null && audioData != null && audioData.Length > 0)
+        await _recognitionLock.WaitAsync();
+        try
         {
-            try
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            if (_pushStream != null && audioData.Length > 0)
             {
-                _pushStream.Write(audioData);
-                _audioBuffer.Enqueue(audioData);
-                _logger.LogDebug("Audio data received: {ByteCount} bytes", audioData.Length);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error writing audio data");
+                try
+                {
+                    _pushStream.Write(audioData);
+                    _audioBuffer.Enqueue(audioData);
+                    _logger.LogDebug("Audio data received: {ByteCount} bytes", audioData.Length);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Error writing audio data");
+                    throw;
+                }
             }
         }
+        finally
+        {
+            _recognitionLock.Release();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _recognitionLock.WaitAsync();
+        try
+        {
+            if (_disposed) return;
+            _disposed = true;
+            OnTranscribing = null;
+            OnTranscriptionReceived = null;
+            try
+            {
+                if (_isRecognizing && _conversationTranscriber != null)
+                    await _conversationTranscriber.StopTranscribingAsync();
+            }
+            finally
+            {
+                DisposeRecognitionResources();
+                _audioBuffer.Clear();
+            }
+        }
+        finally
+        {
+            _recognitionLock.Release();
+        }
+    }
+
+    private void DisposeRecognitionResources()
+    {
+        _isRecognizing = false;
+        _conversationTranscriber?.Dispose();
+        _conversationTranscriber = null;
+        _audioConfig?.Dispose();
+        _audioConfig = null;
+        _pushStream?.Dispose();
+        _pushStream = null;
     }
 
     public async Task<List<(string Text, string SpeakerId, TimeSpan Offset)>> ProcessAudioFileWithDiarizationAsync(string audioFilePath)

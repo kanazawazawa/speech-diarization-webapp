@@ -75,6 +75,7 @@ recent-logs.zip
 
 # Azure deployment metadata
 deployments/
+.azure/validate-status.json
 
 # Temporary test/debug scripts
 test-api*.ps1

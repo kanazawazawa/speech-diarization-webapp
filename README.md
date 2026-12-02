@@ -47,7 +47,7 @@ Azure Speech ServiceとMicrosoft Foundryを使用したリアルタイム音声�
 ┌─────────────────────────────────────────────────────────────────┐
 │              Azure App Service (Sweden Central)                 │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │         .NET 8.0 Blazor Server (win-x64)                 │  │
+│  │         .NET 8.0 Blazor Server (linux-x64)               │  │
 │  │  ┌────────────────────────────────────────────────────┐  │  │
 │  │  │  Home.razor (UI)                                   │  │  │
 │  │  │  ├─ リアルタイム文字起こし表示                      │  │  │
@@ -143,7 +143,7 @@ cd 20251204-speech2text
 ### 2. Azure Speech Serviceの設定
 
 1. [Azure Portal](https://portal.azure.com)でSpeech Serviceリソースを作成
-2. APIキーとエンドポイントを取得
+2. カスタムドメインのエンドポイントとリソースIDを取得し、実行するIDに **Cognitive Services Speech User** ロールを割り当て
 3. 開発環境用の設定ファイルを作成:
 
 ```bash
@@ -155,12 +155,11 @@ cp appsettings.json appsettings.Development.json
 ```json
 {
   "AzureSpeech": {
-    "Key": "YOUR_AZURE_SPEECH_KEY_HERE",
-    "Endpoint": "https://YOUR_REGION.cognitiveservices.azure.com/",
-    "Region": "YOUR_REGION"
+    "Endpoint": "https://YOUR_SPEECH_RESOURCE.cognitiveservices.azure.com/",
+    "ResourceId": "/subscriptions/YOUR_SUBSCRIPTION_ID/resourceGroups/YOUR_RESOURCE_GROUP/providers/Microsoft.CognitiveServices/accounts/YOUR_SPEECH_RESOURCE"
   },
-  "AzureAIFoundry": {
-    "Endpoint": "https://YOUR_AI_FOUNDRY_ENDPOINT/api/projects/YOUR_PROJECT",
+  "AzureAI": {
+    "ProjectEndpoint": "https://YOUR_AI_FOUNDRY_RESOURCE.services.ai.azure.com/api/projects/YOUR_PROJECT",
     "AgentName": "YOUR_AGENT_NAME"
   },
   "Recognition": {
@@ -173,8 +172,12 @@ cp appsettings.json appsettings.Development.json
 - `appsettings.Development.json`は`.gitignore`に含まれています
 - `appsettings.json`は本番用のプレースホルダー値のみでGitにコミット可能です
 - APIキーを含むファイルをコミットしないでください
+- Azureへの接続はAPIキーではなく `DefaultAzureCredential` を使用します。ローカルでは `az login` でサインインし、Foundryプロジェクトにも **Foundry User** ロールを割り当ててください
+- 環境別の `appsettings.*.json` は発行物に含めません。App Serviceの設定は環境変数で渡します
 
 ### 3. アプリケーションの実行
+
+新しいチェックアウトでは、ビルド前に[テスト音声の準備](#テスト音声のダウンロード)を済ませてください。
 
 ```bash
 dotnet build
@@ -183,7 +186,40 @@ dotnet run
 
 ブラウザで `https://localhost:5001` を開きます。
 
+### 接続ごとの音声分離とテスト
+
+音声認識サービスはBlazorの接続（circuit）単位で管理します。音声バッファと文字起こしイベントを別の接続と共有せず、録音ごとに重複しない一時ファイルを使用します。接続のスコープが破棄されると、認識処理・音声ストリーム・イベント購読・メモリ上の音声バッファを解放します。
+
+```powershell
+dotnet test .\20251204-speech2text.sln --configuration Release
+```
+
+回帰テストでは、異なる接続スコープ間のイベント分離、同時録音ファイルの独立性、スコープ破棄時の状態解放を、Azureへの接続やマイク入力なしで確認します。
+
 ## 使い方
+
+### テスト音声のダウンロード
+
+画面上部の「テスト音声をダウンロード」から、救急会話サンプルを取得できます。
+
+- ダウンロードURL: https://app-20261020-tts0.azurewebsites.net/samples/emergency-conversation.wav
+- ローカルの配置先: `SampleAudio/emergency-conversation.wav`（Gitには含めません）
+- 形式: WAV、48kHz、16bit、ステレオ、約93秒、17,854,162バイト
+- SHA256: `7f6b46519396d947c17ee42e6feac3de18bf1af1155c5702f64dd310fa98e9aa`
+- 提供者本人の声によるテスト用会話で、一般公開の許可を得ています。音声内容は変換していません。
+
+ダウンロードはファイル保存用のヘッダーとHTTP Rangeに対応しています。音声ファイルのアップロード・直接文字起こし機能ではありません。
+
+音声ファイルはGitの管理対象から除外します。ローカルに配置したサンプルはビルド・発行物に含まれるため、アプリのダウンロード機能は引き続き利用できます。
+
+新しいチェックアウトでは、ビルド・発行前に公開サンプルを取得して配置してください。
+
+```powershell
+New-Item -ItemType Directory -Path .\SampleAudio -Force | Out-Null
+Invoke-WebRequest -Uri 'https://app-20261020-tts0.azurewebsites.net/samples/emergency-conversation.wav' -OutFile .\SampleAudio\emergency-conversation.wav
+```
+
+### 文字起こしと要約
 
 1. 初回アクセス時に**プライバシーポリシーと利用規約**を確認し、同意する
 2. **マイクON**ボタンをクリックして録音開始
@@ -222,7 +258,47 @@ dotnet run
 
 ## Azure App Serviceへのデプロイ
 
-詳細は `DEPLOY.md` を参照してください（このファイルはGitHubにアップロードされません）。
+再現可能なインフラ構成は [infra/main.bicep](./infra/main.bicep)、環境固有の値は [infra/main.parameters.json](./infra/main.parameters.json) にあります。
+
+### 新環境の構成
+
+公開URL: **https://app-20261020-tts0.azurewebsites.net/**
+
+| 項目 | 設定 |
+|------|------|
+| リソースグループ | `rg-20261020-tts0` |
+| リージョン | `swedencentral` |
+| Webアプリ | `app-20261020-tts0` |
+| App Service Plan | 既存の `rg-shared/plan-shared-swd`（Linux / P1v4、変更しない） |
+| Speech | 新規の `speech-20261020-tts0`（S0、APIキー認証は無効） |
+| Foundry | 既存の `foundry-shared-swd` / `proj-tts0` |
+| 要約エージェント | 本アプリ専用の `agent-20261020-tts0` |
+| 要約モデル | 既存デプロイの `gpt-4o`（`2024-11-20`） |
+| アクセス保護 | 利用者の選択により認証なしで公開。デモ用の架空データのみ使用すること |
+
+インフラはAzure CLIでサブスクリプションスコープにデプロイします。共有プラン・Foundryプロジェクト自体は既存参照とし、Foundry側にはアプリのID用ロール割り当てだけを追加します。
+
+```powershell
+az deployment sub what-if --location swedencentral --template-file .\infra\main.bicep --parameters '@infra\main.parameters.json'
+az deployment sub create --name speech-20261020-tts0 --location swedencentral --template-file .\infra\main.bicep --parameters '@infra\main.parameters.json'
+```
+
+実行前に `az account show` で対象サブスクリプションを確認してください。要約エージェントは既存モデル `gpt-4o` と [agent-instructions.md](./agent-instructions.md) を使って作成し、既存エージェントは上書きしません。
+
+プロジェクトのエンドポイントは `https://foundry-shared-swd.services.ai.azure.com/api/projects/proj-tts0` です。アカウントのURLだけではなく、`proj-tts0` まで含むURLを設定してください。
+
+アプリはLinux向けに発行してZIPデプロイします。発行先には秘密情報を含む環境別設定やインフラ定義を含めず、要約指示書を含めます。Linux向け発行時にはMSBuildの `ZipDirectory` タスクで `deploy.zip` も生成します。Windows PowerShellの `Compress-Archive` はZIP内の区切りをバックスラッシュにしてLinuxで静的ファイルが見つからなくなるため、使用しないでください。
+
+```powershell
+dotnet publish .\20251204-speech2text.csproj --configuration Release --runtime linux-x64 --self-contained false --output .\publish
+az webapp deploy --resource-group rg-20261020-tts0 --name app-20261020-tts0 --src-path .\deploy.zip --type zip --async true --track-status false
+```
+
+デプロイ後は `/health` のHTTP 200だけでなく、ブラウザで録音開始 → 文字起こし → 停止 → 話者分離 → 要約生成まで確認してください。この新環境では架空の日本語合成音声と速記メモで一連の処理を確認済みです。
+
+App ServiceはHTTPS限定、WebSocket・ARR affinity・Always Onを有効にし、`/health` をヘルスチェックに使用します。アプリの公開設定と、Azure依存サービスへのマネージドID認証は別です。認証なしでもSpeechやFoundryのキーをブラウザに公開することはありません。
+
+`.NET 8` のサポート期限は **2026-11-10** です。この再デプロイでは既存ランタイムを維持しており、継続利用する場合は別途アップグレードしてください。
 
 ### Managed Identityの設定
 
@@ -230,8 +306,8 @@ dotnet run
 
 1. App ServiceでSystem-assigned Managed Identityを有効化
 2. 以下のロールを割り当て：
-   - **Azure AI User** (Microsoft Foundryプロジェクトに対して)
-   - **Cognitive Services User** (Speech Serviceに対して)
+   - **Foundry User** (対象のMicrosoft Foundryプロジェクトに対して。旧名称 Azure AI User)
+   - **Cognitive Services Speech User** (対象のSpeech Serviceに対して)
 
 ## セキュリティとプライバシー
 
@@ -272,7 +348,8 @@ dotnet run
 
 ### 音声認識が動作しない
 - Azure Speech Serviceのリージョンが正しいか確認してください
-- APIキーが有効か確認してください
+- エンドポイントがカスタムドメインであり、設定したリソースIDと一致しているか確認してください
+- 実行IDに **Cognitive Services Speech User** ロールが付与され、権限が反映されているか確認してください
 - ブラウザコンソールでエラーを確認してください
 
 ### 話者分離が実行されない
