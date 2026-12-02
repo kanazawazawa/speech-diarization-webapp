@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed
+> **Status:** Validated
 
 Generated: 2026-10-20
 
@@ -12,7 +12,30 @@ application behavior and shared Azure resources.
 
 Mode: MODIFY.
 
-### Current Operation: Refined, Emoji-Free Interface
+### Current Operation: Header Sample Link & Three-Column Workspace Layout
+
+Requested on 2026-12-02 after the refined SVG interface deployment.
+
+- Move the sample audio download from a standalone horizontal strip into the
+  header action bar to the left of `利用上の注意` (`[サンプル音声] [利用上の注意] [GitHub]`),
+  keeping WAV/size/duration details in the tooltip (`title`) and removing the
+  standalone `.sample-strip` card.
+- Arrange `リアルタイム文字起こし`, `話者分離結果`, and `AI要約` side-by-side in a
+  three-column grid on desktop screens, with clean responsive fallback to
+  two-column / single-column layouts on narrower viewports and aligned panel
+  headers and heights.
+- Update directly related descriptions in `README.md`.
+- Preserve .NET 10 LTS, circuit isolation, fingerprinted static assets,
+  `proj-tts0`, managed identity, scoped roles, and all Azure resources.
+- Subscription: `ME-M365CPI78642153-tkanazawa-1`
+  (`ce828cdb-bff1-4dd6-9610-1622864075a4`), Location: `swedencentral`,
+  Target app: `rg-20261020-tts0/app-20261020-tts0`.
+- Keep current package `20261202051928.zip` available for rollback; keep
+  GitHub noreply email privacy and audio Git exclusion unchanged.
+- Scope and release approval: user approved implementation, verification,
+  GitHub noreply commit/push, and redeployment to `app-20261020-tts0`.
+
+### Previous Operation: Refined, Emoji-Free Interface
 
 Requested on 2026-12-02 after the .NET 10 deployment.
 
@@ -282,7 +305,17 @@ Resolve and validate the project endpoint before deployment.
 
 ## 7. Validation Proof
 
-### Current Operation: Refined, Emoji-Free Interface
+### Current Operation: Header Sample Link & Three-Column Workspace Layout
+
+- `.NET 10` build and regression tests (`dotnet test .\20251204-speech2text.sln --no-restore --configuration Release`): exit code 0; 4 passed, 0 failed.
+- Local published-app static asset & sample download tests: exit code 0; 5 passed.
+- Playwright browser layout verification across 286, 320, 768, 852, 1024, 1280, and 1440px widths:
+  - Header action order verified: `[サンプル音声] [利用上の注意] [GitHub]`, with tooltip and `download="emergency-conversation.wav"` preserved; standalone `.sample-strip` removed.
+  - Three-column side-by-side workspace verified at `>= 1024px`, two-column + full-width summary at `821–1023px`, and single-column stack at `<= 820px`, with zero horizontal overflow and zero decorative emoji.
+- Azure CLI / Bicep / ARM / what-if preflight (`validate-deployment.sh`): `OVERALL: PASS`, executed `2026-12-02T15:23:49+09:00` to `2026-12-02T15:25:19+09:00`.
+- Static role & runtime check: unchanged (`DOTNETCORE|10.0`, `proj-tts0`, existing scoped identity roles).
+
+### Previous Operation: Refined, Emoji-Free Interface
 
 - Post-deployment cache correction: existing browser CSS was confirmed stale
   by computed `white-space: normal`, absent new selectors, and old background,

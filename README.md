@@ -122,7 +122,7 @@ Azure Speech ServiceとMicrosoft Foundryを使用したリアルタイム音声�
 - 📝 **速記者メモ**: 文字起こし中にメモを挿入可能
 - 💾 **音声保存**: サーバー側でWAV形式で一時保存（再実行ボタン用に保持）
 - 🔄 **再実行機能**: 話者分離が失敗した場合、再実行ボタンで再試行可能
-- 🎨 **2カラムUI**: リアルタイム文字起こし(左)と話者分離結果(右)を同時表示
+- 🎨 **3カラムUI**: リアルタイム文字起こし・話者分離結果・AI要約を横並びで一覧表示
 
 ## 必要な環境
 
@@ -200,7 +200,7 @@ dotnet test .\20251204-speech2text.sln --configuration Release
 
 ### テスト音声のダウンロード
 
-画面上部の「テスト音声をダウンロード」から、救急会話サンプルを取得できます。
+画面右上ヘッダーの「サンプル音声」から、救急会話サンプルを取得できます。
 
 - ダウンロードURL: https://app-20261020-tts0.azurewebsites.net/samples/emergency-conversation.wav
 - ローカルの配置先: `SampleAudio/emergency-conversation.wav`（Gitには含めません）
@@ -223,11 +223,11 @@ Invoke-WebRequest -Uri 'https://app-20261020-tts0.azurewebsites.net/samples/emer
 
 1. 初回アクセス時に**プライバシーポリシーと利用規約**を確認し、同意する
 2. **マイクON**ボタンをクリックして録音開始
-3. 音声が自動的にリアルタイムで文字起こしされます(左側)
+3. 音声が自動的にリアルタイムで文字起こしされます（左カラム）
 4. **速記者メモ**欄にメモを入力してEnterで追加
-5. **停止ボタン**をクリックすると話者分離が実行されます(右側)
-6. 話者分離が失敗した場合は**🔄 再実行ボタン**で再試行できます
-7. **要約生成**ボタンで内容を要約（Microsoft Foundry Agent使用）
+5. **停止ボタン**をクリックすると話者分離が実行されます（中央カラム）
+6. 話者分離が失敗した場合は**再実行ボタン**で再試行できます
+7. **要約生成**ボタンで内容を要約し、右カラムに表示します（Microsoft Foundry Agent使用）
 8. 音声データはサーバー側で一時保存されます（再実行用）
 
 ## 技術スタック
@@ -238,7 +238,7 @@ Invoke-WebRequest -Uri 'https://app-20261020-tts0.azurewebsites.net/samples/emer
 - **Microsoft Foundry**: Azure.AI.Projects 1.2.0-beta.4
 - **認証**: Azure.Identity (DefaultAzureCredential / Managed Identity)
 - **フロントエンド**: Bootstrap 5.3.0
-- **UI**: インラインSVGアイコン、落ち着いた配色、狭い画面にも対応した2カラムレイアウト。装飾用の絵文字や外部アイコンフォントは使用しません
+- **UI**: インラインSVGアイコン、落ち着いた配色、狭い画面にも対応した3カラムレイアウト。装飾用の絵文字や外部アイコンフォントは使用しません
 - **静的ファイル**: .NET 10の `MapStaticAssets` と `Assets` でUIスタイルシートをフィンガープリント付きURLから配信し、更新後の旧CSSキャッシュ混在を防止します
 - **音声処理**: Web Audio API (ScriptProcessorNode)
 

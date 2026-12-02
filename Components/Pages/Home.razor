@@ -84,6 +84,10 @@
                 </div>
             </div>
             <nav class="header-actions" aria-label="関連情報">
+                <a href="samples/emergency-conversation.wav" download="emergency-conversation.wav"
+                   class="button button-quiet" title="救急会話サンプルをダウンロード（WAV・約17MB・1分33秒）">
+                    <AppIcon Name="Icon.Download" />サンプル音声
+                </a>
                 <button type="button" class="button button-quiet" @onclick="ShowPrivacyNotice">
                     <AppIcon Name="Icon.Shield" />利用上の注意
                 </button>
@@ -132,19 +136,6 @@
             </div>
         </section>
 
-        <section class="sample-strip" aria-label="テスト音声">
-            <div class="sample-description">
-                <AppIcon Name="Icon.FileText" />
-                <div>
-                    <p class="sample-title">救急会話サンプル</p>
-                    <p class="sample-meta">テスト音声 / WAV / 約17MB / 1分33秒</p>
-                </div>
-            </div>
-            <a href="samples/emergency-conversation.wav" download="emergency-conversation.wav" class="button button-secondary button-small">
-                <AppIcon Name="Icon.Download" />テスト音声をダウンロード
-            </a>
-        </section>
-
         @if (isRecording)
         {
             <div class="note-editor">
@@ -167,10 +158,12 @@
                             <p>話者分離なし・高速表示</p>
                         </div>
                     </div>
-                    <button type="button" class="button button-quiet button-small" @onclick="CopyRealtimeTranscription"
-                            disabled="@(realtimeTranscriptions.Count == 0)">
-                        <AppIcon Name="Icon.Copy" />コピー
-                    </button>
+                    <div class="panel-actions">
+                        <button type="button" class="button button-quiet button-small" @onclick="CopyRealtimeTranscription"
+                                disabled="@(realtimeTranscriptions.Count == 0)">
+                            <AppIcon Name="Icon.Copy" />コピー
+                        </button>
+                    </div>
                 </header>
                 <div class="transcription-feed" id="realtimeArea">
                     @if (realtimeTranscriptions.Count == 0)
@@ -269,64 +262,64 @@
                     }
                 </div>
             </section>
-        </div>
 
-        <section class="panel summary-panel" aria-labelledby="summary-heading">
-            <header class="panel-header">
-                <div class="panel-heading">
-                    <span class="icon-tile icon-tile-violet"><AppIcon Name="Icon.FileText" /></span>
-                    <div>
-                        <h2 id="summary-heading">AI要約</h2>
-                        <p>文字起こしと速記メモから、会話の要点を整理</p>
+            <section class="panel summary-panel" aria-labelledby="summary-heading">
+                <header class="panel-header">
+                    <div class="panel-heading">
+                        <span class="icon-tile icon-tile-violet"><AppIcon Name="Icon.FileText" /></span>
+                        <div>
+                            <h2 id="summary-heading">AI要約</h2>
+                            <p>会話の要点を整理</p>
+                        </div>
                     </div>
+                    <div class="panel-actions">
+                        <button type="button" class="button button-quiet button-small" @onclick="CopySummary" disabled="@(string.IsNullOrEmpty(summaryText))">
+                            <AppIcon Name="Icon.Copy" />コピー
+                        </button>
+                        <button type="button" class="button button-primary button-small" @onclick="GenerateSummary"
+                                disabled="@(diarizedTranscriptions.Count == 0 || isSummarizing)">
+                            @if (isSummarizing)
+                            {
+                                <span class="loading-spinner" aria-hidden="true"></span><span>生成中...</span>
+                            }
+                            else
+                            {
+                                <AppIcon Name="Icon.FileText" /><span>要約生成</span>
+                            }
+                        </button>
+                    </div>
+                </header>
+                <div class="transcription-feed summary-body" id="summaryArea">
+                    @if (isSummarizing)
+                    {
+                        <div class="empty-state" role="status">
+                            <span class="loading-spinner loading-spinner-large" aria-hidden="true"></span>
+                            <h3>AI要約を生成しています...</h3>
+                            <p>会話の内容を確認し、要点をまとめています。</p>
+                        </div>
+                    }
+                    else if (summaryError != null)
+                    {
+                        <div class="error-notice" role="alert">
+                            <AppIcon Name="Icon.Alert" />
+                            <div><strong>要約を生成できませんでした</strong><p>@summaryError</p></div>
+                        </div>
+                    }
+                    else if (string.IsNullOrEmpty(summaryText))
+                    {
+                        <div class="empty-state">
+                            <span class="empty-icon"><AppIcon Name="Icon.FileText" /></span>
+                            <h3>会話の要点を、ひとつの要約に</h3>
+                            <p>話者分離完了後、「要約生成」ボタンをクリックしてください</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="summary-content">@summaryText</div>
+                    }
                 </div>
-                <div class="panel-actions">
-                    <button type="button" class="button button-quiet button-small" @onclick="CopySummary" disabled="@(string.IsNullOrEmpty(summaryText))">
-                        <AppIcon Name="Icon.Copy" />コピー
-                    </button>
-                    <button type="button" class="button button-primary button-small" @onclick="GenerateSummary"
-                            disabled="@(diarizedTranscriptions.Count == 0 || isSummarizing)">
-                        @if (isSummarizing)
-                        {
-                            <span class="loading-spinner" aria-hidden="true"></span><span>生成中...</span>
-                        }
-                        else
-                        {
-                            <AppIcon Name="Icon.FileText" /><span>要約生成</span>
-                        }
-                    </button>
-                </div>
-            </header>
-            <div class="summary-body">
-                @if (isSummarizing)
-                {
-                    <div class="empty-state empty-state-compact" role="status">
-                        <span class="loading-spinner loading-spinner-large" aria-hidden="true"></span>
-                        <h3>AI要約を生成しています...</h3>
-                        <p>会話の内容を確認し、要点をまとめています。</p>
-                    </div>
-                }
-                else if (summaryError != null)
-                {
-                    <div class="error-notice" role="alert">
-                        <AppIcon Name="Icon.Alert" />
-                        <div><strong>要約を生成できませんでした</strong><p>@summaryError</p></div>
-                    </div>
-                }
-                else if (string.IsNullOrEmpty(summaryText))
-                {
-                    <div class="empty-state empty-state-compact">
-                        <span class="empty-icon"><AppIcon Name="Icon.FileText" /></span>
-                        <h3>会話の要点を、ひとつの要約に</h3>
-                        <p>話者分離完了後、「要約生成」ボタンをクリックしてください</p>
-                    </div>
-                }
-                else
-                {
-                    <div class="summary-content">@summaryText</div>
-                }
-            </div>
-        </section>
+            </section>
+        </div>
 
         <footer class="workspace-footer">
             <span>Azure Speech / Microsoft Foundry</span>
