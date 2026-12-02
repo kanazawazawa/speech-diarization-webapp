@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated
+> **Status:** Deployed
 
 Generated: 2026-10-20
 
@@ -839,4 +839,21 @@ Completed verification: `2026-12-02T15:33:00+09:00`.
 - Live browser check confirmed header actions `[サンプル音声] [利用上の注意] [GitHub]`,
   removal of standalone `.sample-strip`, and pixel-aligned 3-column panels
   (`tops: [235, 235, 235]`, `bottoms: [911, 911, 911]`, `headerHeights: [74, 74, 74]`).
+- All 4 .NET tests and all 7 live HTTP/static/download/RBAC checks passed.
+
+## 14. Verified Desktop Viewport-Fit Deployment
+
+Completed verification: `2026-12-02T16:01:00+09:00`.
+
+- Viewport-fit source commit: `5bbd514`.
+- URL: https://app-20261020-tts0.azurewebsites.net/
+- Final deployment: `335b7979-3406-4f96-a884-6f05d83065fb`, status 4,
+  complete and active, uploaded `2026-12-02T07:00:06Z`.
+- Active package: `20261202065959.zip` (47 entries).
+- ZIP SHA256: `0f481eed775f7365ce22d098357c00bd83b590657ab5d10af947aca7b08f644e`.
+- Stylesheet SHA256: `2efe3331a27c638ff85984776d1d932b1166ee163bcb2a1ec1509344bb0177d3`
+  (served via fingerprinted `app.amfbe0p6v4.css`).
+- Live browser check at `1920x950` confirmed `docScrollH === docClientH` (`950px`),
+  `footerBottom: 936px`, and zero outer page scrollbar both idle and with the
+  recording note bar + transcript entries visible.
 - All 4 .NET tests and all 7 live HTTP/static/download/RBAC checks passed.
