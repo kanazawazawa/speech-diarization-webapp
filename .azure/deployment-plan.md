@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated
+> **Status:** Deployed
 
 Generated: 2026-10-20
 
@@ -790,3 +790,23 @@ Completed verification: `2026-12-02T14:25:39+09:00`.
   were added/changed. Audio and private environment files remain outside Git.
 - Known gaps: physical-device permissions, manually labeled speech accuracy,
   and sustained/concurrent load were not certified.
+
+## 13. Verified Header Sample Link & Three-Column Layout Deployment
+
+Completed verification: `2026-12-02T15:33:00+09:00`.
+
+- UI layout source commit: `d7401277b9b291fe6f8fb3f11d673e99d14598aa`.
+- URL: https://app-20261020-tts0.azurewebsites.net/
+- Final deployment: `0afef8fe-d3b0-415f-bc09-9cfbad8008ce`, status 4,
+  complete and active, uploaded `2026-12-02T06:31:55Z`.
+- Active package: `20261202063148.zip` (47 entries; added
+  `<Content Remove="publish\**;publish_out\**" />` in `.csproj` so nested
+  local publish folders are excluded).
+- ZIP SHA256: `bda3d04fd8d5cfe7d8713a6cd1e8b64ae62f367764afbb50438ebe6e4a6302b9`.
+- Application DLL SHA256: `45635e4675a916c462219efb0980fb55f0655b18097b5c830d31cd8e081cd4a0`.
+- Stylesheet SHA256: `b312a0ec5a78466551d696a00a947e57370ac0e6c527affd4a6e835608e95d11`
+  (served via fingerprinted `app.n3jgegobxj.css`).
+- Live browser check confirmed header actions `[サンプル音声] [利用上の注意] [GitHub]`,
+  removal of standalone `.sample-strip`, and pixel-aligned 3-column panels
+  (`tops: [235, 235, 235]`, `bottoms: [911, 911, 911]`, `headerHeights: [74, 74, 74]`).
+- All 4 .NET tests and all 7 live HTTP/static/download/RBAC checks passed.

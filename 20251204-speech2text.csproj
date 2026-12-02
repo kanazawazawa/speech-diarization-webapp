@@ -17,6 +17,7 @@
     <Content Update="appsettings.*.json" CopyToPublishDirectory="Never" />
     <Content Remove="infra\**" />
     <Content Remove="tests\**" />
+    <Content Remove="publish\**;publish_out\**" />
     <Compile Remove="tests\**" />
     <Content Include="SampleAudio\emergency-conversation.wav"
              CopyToOutputDirectory="PreserveNewest"
