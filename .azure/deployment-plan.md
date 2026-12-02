@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Validated
+> **Status:** Deployed
 
 Generated: 2026-10-20
 
@@ -46,6 +46,8 @@ Requested on 2026-12-02 after the .NET 10 deployment.
 - Cache-correction validation: 4 .NET tests passed and 5 production-mode local
   asset/download checks passed. The stylesheet bytes and reviewed responsive
   design are unchanged; no cache-bypass workaround is required for end users.
+- Final cache-safe UI deployment and real browser verification completed;
+  see Section 12.
 
 ### Previous Operation: .NET 10 LTS Upgrade
 
@@ -695,3 +697,63 @@ Completed verification: `2026-12-02T13:26:31+09:00`.
   not needed. No machine-wide SDK/runtime installation or removal was done.
 - Known gaps: physical-device permissions, manually labeled recognition
   accuracy, and sustained/concurrent load remain outside this validation.
+
+## 12. Verified Refined Interface Deployment
+
+Completed verification: `2026-12-02T14:25:39+09:00`.
+
+- Design source: `1da0014b1cdbe3eba30d81eaafb74d7f53a22583`.
+- Final cache-safe source: `5f715a8a4cf3f8ffe27c6879c6036986563833ad`.
+- URL: https://app-20261020-tts0.azurewebsites.net/
+- Final deployment: `96ee4eef-082e-4e25-a8e0-69b14ee833da`, status 4,
+  complete and active, uploaded `2026-12-02T05:19:36Z`.
+- Active package: `20261202051928.zip`.
+- ZIP SHA256:
+  `b59989bb9be59c02142636cb5acedb8371ef6353b106b4e7c8fc2a53fa63b3b2`.
+- Application DLL SHA256:
+  `1a57ecb4e4a8783e6e8ccbeecf43736ccc116c5f695099926e84439983868e66`.
+- Reviewed stylesheet SHA256:
+  `494445e0b23e33f525a676377bc74b52bd038471ba4c49b16703ffe550fa8817`.
+- Downloaded and inspected the actual active Azure ZIP: all three hashes
+  match the reviewed final build.
+- The final root references `app.51mbk34xiy.css` via .NET 10 asset
+  fingerprinting. An existing browser with the old CSS cached loaded the
+  new theme through ordinary navigation, without clearing/bypassing its cache.
+
+### Appearance and Accessibility
+
+- Decorative emoji replaced with typed inline SVG icons throughout the
+  header, recording controls, sample link, note editor, panels, and consent UI.
+- Restrained slate/blue styling, consistent controls, muted speaker tones,
+  compact desktop spacing, and clear empty/processing states.
+- Actual dialog and dashboard layout passed at 286x493, 320x740, 768x1024,
+  1024x768, and 1440x1000 with no horizontal overflow.
+- Desktop panels align side-by-side; narrow layouts stack. Dialog content
+  scrolls within the viewport while consent controls stay accessible.
+- Secondary text contrast measured at least 4.72:1; keyboard focus is visible
+  with a 3px outline. Consent makes background controls inert.
+
+### Functional Verification
+
+- .NET tests: exit code 0; 4 passed, including the new fingerprinted/current
+  stylesheet HTTP regression and existing circuit-isolation tests.
+- Production-mode local asset/download tests: exit code 0; 5 passed.
+- Final production HTTP/assets/download/RBAC tests: exit code 0; 7 passed.
+- Actual native Speech recognition, Enter-to-add note, realtime copy including
+  the note, stop/diarization, diarization copy, retry/processing state, Foundry
+  summary, and summary copy were exercised using only the public test sample.
+- Final summary output is text-only with no child HTML elements; its actual
+  computed whitespace is `pre-wrap`, preserving newlines safely.
+- A second circuit with matching ARR affinity remained empty, preserving
+  the security fix. No physical microphone or system clipboard was used.
+- Synthetic microphone/clipboard overrides were removed, AudioContext closed,
+  test data cleared, and the primary tab returned to the normal application.
+- Initial UI deployment `01e3a7af-1b94-4de5-8913-482b70369f95` exposed a stale
+  browser CSS cache during live testing. The fingerprinting correction was
+  validated and deployed before final sign-off.
+- .NET 10, Always On, WebSockets, proj-tts0, agent/model, identity/scoped roles,
+  public-demo behavior, and approved sample bytes remain unchanged.
+- No icon/font packages, other dependencies, shared resources or app settings
+  were added/changed. Audio and private environment files remain outside Git.
+- Known gaps: physical-device permissions, manually labeled speech accuracy,
+  and sustained/concurrent load were not certified.
