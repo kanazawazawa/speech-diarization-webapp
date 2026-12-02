@@ -47,7 +47,7 @@ Azure Speech ServiceとMicrosoft Foundryを使用したリアルタイム音声�
 ┌─────────────────────────────────────────────────────────────────┐
 │              Azure App Service (Sweden Central)                 │
 │  ┌──────────────────────────────────────────────────────────┐  │
-│  │         .NET 8.0 Blazor Server (linux-x64)               │  │
+│  │         .NET 10.0 Blazor Server (linux-x64)              │  │
 │  │  ┌────────────────────────────────────────────────────┐  │  │
 │  │  │  Home.razor (UI)                                   │  │  │
 │  │  │  ├─ リアルタイム文字起こし表示                      │  │  │
@@ -126,7 +126,7 @@ Azure Speech ServiceとMicrosoft Foundryを使用したリアルタイム音声�
 
 ## 必要な環境
 
-- .NET 8.0 SDK
+- .NET 10.0 SDK
 - Azure Speech Serviceサブスクリプション
 - Microsoft Foundryプロジェクトとエージェント
 - モダンブラウザ(Chrome, Edge推奨)
@@ -232,7 +232,7 @@ Invoke-WebRequest -Uri 'https://app-20261020-tts0.azurewebsites.net/samples/emer
 
 ## 技術スタック
 
-- **バックエンド**: .NET 8.0 Blazor Server
+- **バックエンド**: .NET 10.0 Blazor Server（LTS）
 - **Azure Speech SDK**: 1.47.0
 - **Fast Transcription API**: 2024-11-15
 - **Microsoft Foundry**: Azure.AI.Projects 1.2.0-beta.4
@@ -291,14 +291,16 @@ az deployment sub create --name speech-20261020-tts0 --location swedencentral --
 
 ```powershell
 dotnet publish .\20251204-speech2text.csproj --configuration Release --runtime linux-x64 --self-contained false --output .\publish
-az webapp deploy --resource-group rg-20261020-tts0 --name app-20261020-tts0 --src-path .\deploy.zip --type zip --async true --track-status false
+az webapp deploy --resource-group rg-20261020-tts0 --name app-20261020-tts0 --src-path .\deploy.zip --type zip --async true --track-status false --restart false
+az webapp config set --resource-group rg-20261020-tts0 --name app-20261020-tts0 --linux-fx-version 'DOTNETCORE|10.0'
+az webapp restart --resource-group rg-20261020-tts0 --name app-20261020-tts0
 ```
 
 デプロイ後は `/health` のHTTP 200だけでなく、ブラウザで録音開始 → 文字起こし → 停止 → 話者分離 → 要約生成まで確認してください。この新環境では架空の日本語合成音声と速記メモで一連の処理を確認済みです。
 
 App ServiceはHTTPS限定、WebSocket・ARR affinity・Always Onを有効にし、`/health` をヘルスチェックに使用します。アプリの公開設定と、Azure依存サービスへのマネージドID認証は別です。認証なしでもSpeechやFoundryのキーをブラウザに公開することはありません。
 
-`.NET 8` のサポート期限は **2026-11-10** です。この再デプロイでは既存ランタイムを維持しており、継続利用する場合は別途アップグレードしてください。
+アプリ・テスト・App Serviceのランタイムは **.NET 10 LTS** に合わせています。サポート期限は **2028-11-14** です。既存環境の更新では、ZIPの反映に加えて `linuxFxVersion` を `DOTNETCORE|10.0` に切り替えてから再起動してください。共有のApp Service PlanやFoundryリソースを作り直す必要はありません。
 
 ### Managed Identityの設定
 

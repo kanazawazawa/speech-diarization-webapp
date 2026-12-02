@@ -1,18 +1,77 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed
+> **Status:** Validated
 
 Generated: 2026-10-20
 
 ## 1. Project Overview
 
-Redeploy the existing .NET 8 Blazor Server speech transcription, diarization,
-and summarization demo to a new Azure environment. Preserve the existing
+Upgrade and redeploy the existing Blazor Server speech transcription,
+diarization, and summarization demo on .NET 10 LTS. Preserve the existing
 application behavior and shared Azure resources.
 
 Mode: MODIFY.
 
-### Source-Only Security Revision: 2026-12-02
+### Current Operation: .NET 10 LTS Upgrade
+
+Requested on 2026-12-02 after the security-fix redeployment.
+
+- Upgrade the web application and regression tests from `net8.0` to `net10.0`.
+- Upgrade the ASP.NET Core test-host package to the matching .NET 10 release.
+  Keep the existing Speech and Foundry SDKs unless validation requires a
+  directly related compatibility or vulnerability fix.
+- Update the App Service runtime and checked-in Bicep to
+  `DOTNETCORE|10.0`; .NET 10 LTS is listed as Active through 2028-11-14.
+- The local .NET 10 SDK and runtime are already installed.
+- Target remains the existing `rg-20261020-tts0/app-20261020-tts0` app in
+  subscription `ce828cdb-bff1-4dd6-9610-1622864075a4`, Sweden Central.
+- Preserve `proj-tts0`, model/agent settings, managed identity, scoped roles,
+  public-demo behavior, and the sample download. No new resources or workers.
+- Validate the .NET 10 build, tests, package vulnerabilities, Linux package,
+  download behavior, actual native Speech operation, and Foundry summary.
+- Retain the current security-fixed .NET 8 package `20261202034715.zip` and
+  its runtime setting for rollback if the runtime cutover fails.
+- Runtime cutover may briefly interrupt connections. Do not modify the shared
+  App Service plan, shared Foundry resources, or unrelated settings.
+- User approved the .NET 10 upgrade, matching test/deployment documentation,
+  GitHub noreply commit/push, and production cutover in the same subscription
+  and region. Audio must remain excluded from Git.
+- Read-only assessment: two net8.0 projects; only the ASP.NET Core test-host
+  package needs a matching framework-major update. Current SDK 10.0.404 and
+  local runtime 10.0.15 are available; test-host 10.0.15 is available.
+- Applicable migration references:
+  https://learn.microsoft.com/aspnet/core/migration/80-to-90
+  and https://learn.microsoft.com/aspnet/core/migration/90-to-100.
+  The application is interactive-server Blazor, not standalone WebAssembly;
+  WebAssembly-only boot/environment changes do not apply.
+
+### Previous Operation: Code-Only Security Redeployment
+
+Requested on 2026-12-02 after commit and push.
+
+- Source: `ac518281586a696be77e883169d28f113a5edc52`.
+- Target: the existing `rg-20261020-tts0/app-20261020-tts0` web app in
+  subscription `ce828cdb-bff1-4dd6-9610-1622864075a4`, Sweden Central.
+- Replace only the application ZIP and restart this app if needed. No shared
+  plan, infrastructure, role assignment, Foundry project/agent/model, Speech
+  account, or app setting will be changed.
+- Preserve `proj-tts0`, the existing agent, managed identity, public access,
+  and the approved downloadable sample. Audio remains excluded from Git.
+- No new resources, workers, or quotas are requested.
+- Re-run circuit-isolation tests and Linux publish, audit package contents,
+  and complete azure-validate before deployment.
+- Verify the active Azure package against local hashes, application readiness,
+  download behavior, and separate browser-circuit behavior.
+- Runtime remains .NET 8; its separate lifecycle upgrade is not part of this
+  security-fix redeployment.
+- Keep the previous active package available for rollback. Existing browser
+  circuits may disconnect during the app restart.
+- User confirmed the exact subscription, region, existing app, and code-only
+  update/restart through the deployment confirmation form.
+- Previous active package: `20261020062219.zip`, retained for rollback.
+- Deployment and live verification completed successfully; see Section 10.
+
+### Security Revision: 2026-12-02
 
 - Corrected the shared Speech service lifetime to a Blazor circuit scope,
   isolated recording filenames, and added asynchronous resource cleanup.
@@ -23,8 +82,9 @@ Mode: MODIFY.
   dependency CVEs.
 - The runtime remains .NET 8, which ended support on 2026-11-10; a runtime
   upgrade is a separate follow-up, not a confirmed package vulnerability.
-- This revision is being committed to Git only. Azure has not been redeployed
-  with the circuit-isolation security fix.
+- The revision was first committed to Git only, then redeployed with explicit
+  user approval. The deployed security-fix verification is recorded in
+  Section 10.
 
 ### Revision: Sample Audio and Foundry Project Correction
 
@@ -88,7 +148,7 @@ Requested on 2026-10-20:
 
 | Component | Technology | Source |
 |-----------|------------|--------|
-| Web UI and server | .NET 8, Blazor Server | `Program.cs`, `Components/` |
+| Web UI and server | .NET 10 LTS, Blazor Server | `Program.cs`, `Components/` |
 | Transcription and diarization | Speech SDK 1.47.0, Fast Transcription API | `Services/SpeechRecognitionService.cs` |
 | Summarization | Azure.AI.Projects 1.2.0-beta.4, Foundry agent | `Services/SummarizationService.cs` |
 
@@ -174,6 +234,75 @@ Resolve and validate the project endpoint before deployment.
 - [x] Update directly related README instructions and deployment results.
 
 ## 7. Validation Proof
+
+### Current Operation: .NET 10 LTS Upgrade
+
+- Both application and test projects target `net10.0`.
+- ASP.NET Core test-host package: `10.0.15`; remaining application SDK package
+  versions are unchanged.
+- .NET 10 Release build and security regressions: exit code 0; 3 passed.
+- Fresh Linux publish to `publish_out/net10-20261202`: passed.
+- Published-app local HTTP tests: exit code 0; 4 passed, covering HEAD,
+  attachment/MIME/length, full sample SHA256, 206 and 416 ranges, and private
+  file-path isolation. Temporary test process was stopped.
+- ZIP audit: 51 entries, `net10.0`, Microsoft.NETCore.App and
+  Microsoft.AspNetCore.App version 10.0.0 minimum; no tests, private environment
+  configuration, infrastructure metadata, or Windows ZIP separators.
+- The packaged audio exactly matches the approved original.
+- NuGet direct/transitive vulnerability audit: completed successfully with no
+  known vulnerable packages in either project.
+- CLI/authentication/Bicep/ARM validate/what-if helper: `OVERALL: PASS`,
+  from `2026-12-02T13:14:45+09:00` through `2026-12-02T13:15:44+09:00`.
+- The existing App Service lists .NET 10 LTS as Active. SDK/runtime are already
+  installed locally, so no SDK installation or shared-machine changes.
+- No complete ARM deployment will be applied; cutover changes only the
+  application's ZIP and `linuxFxVersion` property, preserving existing roles.
+- Before cutover, the active rollback package was confirmed as
+  `20261202034715.zip` with runtime `DOTNETCORE|8.0`.
+
+#### All .NET 10 validation checks pass
+
+- [x] Matching framework targets and ASP.NET Core package.
+- [x] Security regression tests and .NET 10 build.
+- [x] Local published-app HTTP/download tests.
+- [x] Package/advisory audits.
+- [x] Azure CLI, ARM, what-if, and policy preflight.
+- [x] Existing scoped identity roles preserved; no assignments to add.
+- [x] Docker and provisioning quotas: not applicable; no new resources.
+
+### Current Operation: Code-Only Security Redeployment
+
+- Source commit: `ac518281586a696be77e883169d28f113a5edc52`.
+- No application source changes after that commit.
+- `dotnet test .\20251204-speech2text.sln --no-restore --configuration
+  Release`: exit code 0; 3 passed, 0 failed, 0 skipped.
+- Linux publish with `--no-restore --runtime linux-x64 --self-contained false`:
+  passed.
+- Package inventory: 38 entries; no test artifacts, environment-specific
+  settings, infrastructure files, or Windows ZIP entry separators.
+- Approved sample length and SHA256: preserved exactly.
+- ZIP SHA256:
+  `0DD92C2BED09CB9C31470AAFCEF430F8611C6C18A41D023D28D1B8B11B83D034`.
+- Application DLL SHA256:
+  `64CB3F5FFBA5EE3D85E2B3366E9727609ECE7E23075114C31196DF0AC8B7B600`.
+- Core validation helper executed from `2026-12-02T12:44:21+09:00`
+  through `2026-12-02T12:45:25+09:00`: CLI, authentication, Bicep compilation,
+  ARM validate, and what-if all passed, `OVERALL: PASS`.
+- The existing template dry-run is preparation evidence only; no ARM deployment
+  will be executed. Its nested property-change counts do not authorize any
+  infrastructure update.
+- Existing project endpoint is `proj-tts0`; application identity is unchanged.
+- No RBAC changes are needed. Verify existing live resource-scoped roles after
+  deployment.
+
+#### All validation checks pass
+
+- [x] Core CLI, authentication, Bicep build, ARM validation, and what-if.
+- [x] Application build and circuit-isolation tests.
+- [x] Deployment package and sample integrity audit.
+- [x] Docker build: not applicable.
+- [x] Azure Policy preflight: ARM validation passed; no resource changes planned.
+- [x] Static role verification: no changes from the reviewed scoped roles.
 
 ### Current Revision: Sample Download and proj-tts0
 
@@ -393,3 +522,44 @@ Completed: `2026-10-20T15:29:30+09:00`.
   AudioContext closed, and the browser restored to the normal application.
 - Known gaps: physical device permissions, audio-recognition accuracy against
   a manually labeled reference, and sustained/concurrent load were not tested.
+
+## 10. Deployed Security Fix: 2026-12-02
+
+- Source commit: `ac518281586a696be77e883169d28f113a5edc52`.
+- URL: https://app-20261020-tts0.azurewebsites.net/
+- Deployment ID: `08b8045a-a868-4359-b1ae-ad757653a6c5`.
+- Deployment completed: `2026-12-02T03:47:22Z`, status 4, complete and active.
+- Active package: `20261202034715.zip`.
+- Previous package `20261020062219.zip` remains available for rollback.
+- Downloaded the actual active Azure package with authenticated SCM access.
+  Its ZIP SHA256 and application DLL SHA256 both exactly match the locally
+  validated security-fixed build recorded in Section 7.
+- Restarted only this application. No shared plan, resources, app settings,
+  model deployments, agents, or role assignments were changed.
+- Existing `proj-tts0` endpoint, agent name, managed identity, public access,
+  and approved audio download are unchanged.
+
+### Post-Deployment Verification
+
+- Application health: HTTP 200 after normal restart warmup.
+- Live Node tests: exit code 0; 7 passed, 0 failed, 0 skipped.
+  Verified public HTTPS/health, static assets, exactly two intended scoped
+  roles, attachment headers, full audio hash, valid/invalid ranges, and
+  isolation of private file paths.
+- Local actual-host security regressions: exit code 0; 3 passed.
+- Opened two separate browser tabs/circuits. Verified matching ARR affinity
+  cookie hashes without displaying cookie values, then reloaded both circuits.
+- Replayed only the first 20 seconds of the already-public approved sample as
+  a synthetic microphone stream in the speaker circuit. No physical microphone
+  was accessed.
+- Speaker circuit received realtime transcription. The non-recording observer
+  circuit retained its empty-transcript placeholder and disabled copy button;
+  no speaker transcript appeared there.
+- Speaker stop -> Fast Transcription diarization -> Foundry GPT-4o summary
+  succeeded. Expected summary sections were present. The observer retained
+  empty transcription/diarization and a disabled summary button.
+- Removed the synthetic stream override, closed its AudioContext, and restored
+  the primary browser tab to the normal public application.
+- Final live settings check completed at `2026-12-02T12:53:25+09:00`.
+- No runtime upgrade was performed; .NET 8 lifecycle remediation remains a
+  separate follow-up.
