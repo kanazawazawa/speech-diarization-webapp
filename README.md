@@ -238,6 +238,7 @@ Invoke-WebRequest -Uri 'https://app-20261020-tts0.azurewebsites.net/samples/emer
 - **Microsoft Foundry**: Azure.AI.Projects 1.2.0-beta.4
 - **認証**: Azure.Identity (DefaultAzureCredential / Managed Identity)
 - **フロントエンド**: Bootstrap 5.3.0
+- **UI**: インラインSVGアイコン、落ち着いた配色、狭い画面にも対応した2カラムレイアウト。装飾用の絵文字や外部アイコンフォントは使用しません
 - **音声処理**: Web Audio API (ScriptProcessorNode)
 
 ## プロジェクト構造

@@ -1,6 +1,6 @@
 # Azure Deployment Plan
 
-> **Status:** Deployed
+> **Status:** Validated
 
 Generated: 2026-10-20
 
@@ -12,7 +12,33 @@ application behavior and shared Azure resources.
 
 Mode: MODIFY.
 
-### Current Operation: .NET 10 LTS Upgrade
+### Current Operation: Refined, Emoji-Free Interface
+
+Requested on 2026-12-02 after the .NET 10 deployment.
+
+- Replace all decorative emoji in the rendered application with a small,
+  type-safe inline SVG icon component; add no external icon/font dependencies.
+- Keep the existing Bootstrap foundation but replace saturated panel headers
+  with a restrained slate/blue palette, consistent buttons, spacing, typography,
+  and clear empty/recording/processing states.
+- Preserve the two-column transcription workspace, full-width summary,
+  privacy consent, notes, retry/copy controls, and sample download.
+- Correct the current narrow-screen horizontal overflow. Validate at narrow
+  mobile and desktop sizes and preserve keyboard-visible focus.
+- Preserve escaped text rendering for transcript/summary content and make
+  existing error states visible in the redesigned summary panel.
+- Keep .NET 10, existing Speech/Foundry APIs, proj-tts0, identity/roles, public
+  access, and all shared resources unchanged.
+- Validate the actual browser UI and existing regression tests before release.
+- Deployment, if approved, changes only the application ZIP on the same
+  Sweden Central app in subscription
+  `ce828cdb-bff1-4dd6-9610-1622864075a4`.
+- Keep current .NET 10 package `20261202042109.zip` available for rollback.
+- Public email protection and audio Git exclusion remain unchanged.
+- User approved implementation, browser verification, GitHub noreply
+  commit/push, and release to the existing app in the same subscription/region.
+
+### Previous Operation: .NET 10 LTS Upgrade
 
 - Validated source commit: `4b0b60a83aa2d943182150487f7aaa2e3d912c6f`,
   pushed to GitHub with verified noreply author/committer metadata.
@@ -244,6 +270,42 @@ Resolve and validate the project endpoint before deployment.
 - [x] Update directly related README instructions and deployment results.
 
 ## 7. Validation Proof
+
+### Current Operation: Refined, Emoji-Free Interface
+
+- Razor build and existing security regressions: exit code 0; 3 passed.
+- Fresh .NET 10 Linux UI publish: passed; package contains the approved sample
+  and excludes tests, environment settings, and infrastructure metadata.
+- Local published-app download regressions: exit code 0; 4 passed.
+- Inspected actual desktop screenshots, then reduced excess header/toolbar
+  spacing before repeating validation.
+- Actual browser dialog and dashboard checks passed at 286x493, 320x740,
+  768x1024, 1024x768, and 1440x1000.
+- No horizontal page overflow at any tested size. Dialog remains within the
+  viewport; panels stack on mobile/tablet and align side-by-side on desktop.
+- Desktop workspace begins within 330px of the top at 1024/1440 widths.
+- Rendered UI has no emoji icon characters and uses inline SVGs.
+- Keyboard navigation exposes a 3px focus outline. Measured secondary text
+  contrast ratios are 4.72:1 or greater.
+- Consent keeps the background inert, and initial copy/retry/summary controls
+  retain their disabled state until data is available.
+- Summary content is rendered as escaped text with CSS-preserved newlines,
+  not raw HTML. Existing summary errors are shown before the empty state.
+- No application dependencies, service APIs, runtime, identity, roles, or Azure
+  topology changes are required.
+- CLI/Bicep/ARM/what-if preflight: `OVERALL: PASS`,
+  from `2026-12-02T13:53:49+09:00` through `2026-12-02T13:54:56+09:00`.
+- The local preview helper was stopped after verification.
+
+#### All UI validation checks pass
+
+- [x] Build and existing security tests.
+- [x] Published package and local HTTP/download tests.
+- [x] Real responsive layout, consent, keyboard focus, and contrast checks.
+- [x] Emoji-free UI source and rendered-state checks.
+- [x] Azure authentication, template/policy validation, and what-if.
+- [x] Docker/quota changes: not applicable; application ZIP only.
+- [x] Existing scoped roles and .NET 10 runtime preserved.
 
 ### Current Operation: .NET 10 LTS Upgrade
 

@@ -1,333 +1,336 @@
 @page "/"
 @using Microsoft.AspNetCore.Components.Web
+@using Icon = Speech2Text.Components.AppIcon.IconName
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 
 <PageTitle>リアルタイム音声文字起こし</PageTitle>
 
-<div class="container-fluid px-4 py-3">
-    <!-- 免責事項・プライバシー通知 -->
+<div class="app-shell">
     @if (showPrivacyNotice)
     {
-        <div class="modal d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
-            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-                <div class="modal-content">
-                    <div class="modal-header bg-primary text-white">
-                        <h5 class="modal-title">⚠️ 重要：プライバシーと利用規約</h5>
+        <div class="privacy-overlay" role="dialog" aria-modal="true" aria-labelledby="privacy-title" tabindex="-1">
+            <div class="privacy-dialog">
+                <header class="privacy-header">
+                    <span class="icon-tile"><AppIcon Name="Icon.Shield" /></span>
+                    <div>
+                        <p class="eyebrow">ご利用前の確認</p>
+                        <h2 id="privacy-title">プライバシーと利用規約</h2>
                     </div>
-                    <div class="modal-body">
-                        <div class="alert alert-warning mb-3">
-                            <strong>⚠️ このアプリケーションはデモンストレーション目的のみです</strong>
-                        </div>
-                        
-                        <h6 class="fw-bold mb-2">🔒 データの取り扱いについて</h6>
-                        <ul class="mb-3">
+                </header>
+                <div class="privacy-body">
+                    <div class="privacy-alert">
+                        <AppIcon Name="Icon.Alert" />
+                        <strong>このアプリケーションはデモンストレーション目的のみです</strong>
+                    </div>
+                    <section class="privacy-section">
+                        <h3><AppIcon Name="Icon.Lock" />データの取り扱いについて</h3>
+                        <ul>
                             <li><strong>音声データは一時的にサーバーに保存されます</strong>（処理後に自動削除）</li>
                             <li>文字起こし結果と要約は<strong>クラウドサービスに送信</strong>されます</li>
                             <li><strong>会話履歴はサービス側に保存</strong>されます</li>
                             <li>データは<strong>暗号化された通信</strong>で送信されますが、完全な秘匿性は保証されません</li>
                         </ul>
-
-                        <h6 class="fw-bold mb-2">🚫 絶対に入力してはいけない情報</h6>
-                        <ul class="mb-3">
+                    </section>
+                    <section class="privacy-section">
+                        <h3><AppIcon Name="Icon.Alert" />絶対に入力してはいけない情報</h3>
+                        <ul>
                             <li><strong>実名、住所、電話番号</strong>などの個人を特定できる情報（PII）</li>
                             <li><strong>証明書番号、ID番号、マイナンバー</strong></li>
                             <li>その他の<strong>機密情報や個人情報</strong></li>
                         </ul>
-
-                        <h6 class="fw-bold mb-2">⚠️ 免責事項</h6>
-                        <ul class="mb-3">
+                    </section>
+                    <section class="privacy-section">
+                        <h3><AppIcon Name="Icon.Info" />免責事項</h3>
+                        <ul>
                             <li>音声認識と話者分離の精度は<strong>保証されません</strong></li>
                             <li>AI要約の内容の正確性は<strong>保証されません</strong></li>
                             <li>このシステムの使用による<strong>いかなる損害についても責任を負いません</strong></li>
                         </ul>
-
-                        <h6 class="fw-bold mb-2">🌍 個人情報の取り扱い</h6>
-                        <ul class="mb-3">
+                    </section>
+                    <section class="privacy-section">
+                        <h3><AppIcon Name="Icon.Shield" />個人情報の取り扱い</h3>
+                        <ul>
                             <li><strong>このアプリはデモ・検証目的です</strong></li>
                             <li><strong>実在の個人情報は入力しないでください</strong></li>
                             <li>本番環境での使用には法的審査が必要です</li>
                         </ul>
-
-                        <div class="alert alert-info mb-0">
-                            <strong>💡 推奨される使い方</strong><br>
-                            架空のシナリオでのデモンストレーションにご利用ください。<br>
-                            テストデータには「サンプルA」「テストケース1」などをお使いください。
+                    </section>
+                    <div class="privacy-tip">
+                        <AppIcon Name="Icon.Info" />
+                        <div>
+                            <strong>推奨される使い方</strong>
+                            <p>架空のシナリオでのデモンストレーションにご利用ください。テストデータには「サンプルA」「テストケース1」などをお使いください。</p>
                         </div>
                     </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-primary" @onclick="AcceptPrivacyNotice">
-                            上記の内容を理解し、同意します
-                        </button>
-                    </div>
                 </div>
+                <footer class="privacy-footer">
+                    <button type="button" class="button button-primary" @onclick="AcceptPrivacyNotice" autofocus>
+                        上記の内容を理解し、同意します
+                        <AppIcon Name="Icon.ArrowRight" />
+                    </button>
+                </footer>
             </div>
         </div>
     }
 
-    <!-- ヘッダー -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h2 class="mb-1 fw-bold">🎤 リアルタイム音声文字起こし</h2>
-            <p class="text-muted small mb-0">
-                <span class="badge bg-warning text-dark me-2">⚠️ デモ専用</span>
-                音声認識および話者分離の結果には誤りが含まれる可能性があります。
-                <a href="#" class="text-decoration-none ms-2" @onclick="ShowPrivacyNotice" @onclick:preventDefault>
-                    📋 プライバシーポリシーを再表示
+    <main class="workspace" inert="@showPrivacyNotice">
+        <header class="workspace-header">
+            <div class="brand">
+                <span class="brand-mark"><AppIcon Name="Icon.Waveform" /></span>
+                <div class="brand-copy">
+                    <p class="eyebrow">Speech workspace <span class="demo-label">DEMO</span></p>
+                    <h1>リアルタイム音声文字起こし</h1>
+                    <p class="workspace-description">会話の記録から、話者ごとの整理と要約まで。</p>
+                </div>
+            </div>
+            <nav class="header-actions" aria-label="関連情報">
+                <button type="button" class="button button-quiet" @onclick="ShowPrivacyNotice">
+                    <AppIcon Name="Icon.Shield" />利用上の注意
+                </button>
+                <a href="https://github.com/kanazawazawa/speech-diarization-webapp" target="_blank" rel="noopener noreferrer"
+                   class="button button-quiet" title="GitHubでソースコードを見る">
+                    <svg class="ui-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false">
+                        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+                    </svg>
+                    GitHub
                 </a>
-            </p>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-            <a href="https://github.com/kanazawazawa/speech-diarization-webapp" target="_blank" rel="noopener noreferrer" 
-               class="btn btn-sm btn-outline-secondary" title="GitHubでソースコードを見る">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-github" viewBox="0 0 16 16">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-                </svg>
-                GitHub
-            </a>
-            @if (isRecording)
-            {
-                <span class="badge bg-danger px-3 py-2">
-                    <span class="spinner-grow spinner-grow-sm me-2"></span>
-                    録音中
-                </span>
-            }
-            @if (isProcessing)
-            {
-                <span class="badge bg-warning text-dark px-3 py-2">
-                    <span class="spinner-border spinner-border-sm me-2"></span>
-                    話者分離処理中
-                </span>
-            }
-            <button class="btn @(isRecording ? "btn-danger" : "btn-primary") d-flex align-items-center gap-2" 
-                    @onclick="ToggleRecording"
-                    disabled="@isProcessing"
-                    style="min-width: 150px;">
+            </nav>
+        </header>
+
+        <section class="recording-toolbar" aria-label="録音コントロール">
+            <div class="recording-intro">
+                <span class="icon-tile"><AppIcon Name="Icon.Microphone" /></span>
+                <div>
+                    <h2>音声を記録する</h2>
+                    <p>認識・要約の結果には誤りが含まれる可能性があります。</p>
+                </div>
+            </div>
+            <div class="recording-actions">
                 @if (isRecording)
                 {
-                    <span>⏹</span>
-                    <span>停止</span>
+                    <span class="state-badge state-recording" role="status"><span class="status-dot"></span>録音中</span>
+                }
+                else if (isProcessing)
+                {
+                    <span class="state-badge state-processing" role="status"><span class="loading-spinner"></span>話者分離処理中</span>
                 }
                 else
                 {
-                    <span>🎤</span>
-                    <span>マイクON</span>
+                    <span class="state-badge"><span class="status-dot"></span>待機中</span>
                 }
-            </button>
-        </div>
-    </div>
-
-    <section class="card bg-light border-0 mb-3" aria-label="テスト音声">
-        <div class="card-body py-2 d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <div>
-                <h6 class="mb-1">テスト音声</h6>
-                <p class="text-muted small mb-0">救急会話サンプル（WAV・約17MB・約1分33秒）。ダウンロードしてデモにご利用ください。</p>
+                <button type="button" class="button record-button @(isRecording ? "button-danger" : "button-primary")"
+                        @onclick="ToggleRecording" disabled="@isProcessing" aria-pressed="@isRecording">
+                    @if (isRecording)
+                    {
+                        <AppIcon Name="Icon.Stop" /><span>停止</span>
+                    }
+                    else
+                    {
+                        <AppIcon Name="Icon.Microphone" /><span>マイクON</span>
+                    }
+                </button>
             </div>
-            <a href="samples/emergency-conversation.wav" download="emergency-conversation.wav"
-               class="btn btn-sm btn-outline-primary">
-                テスト音声をダウンロード
-            </a>
-        </div>
-    </section>
+        </section>
 
-    <!-- 速記者メモ入力（録音中のみ表示） -->
-    @if (isRecording)
-    {
-        <div class="card border-warning mb-3 shadow-sm">
-            <div class="card-body py-2">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="text-warning fw-bold">📝</span>
-                    <input type="text" class="form-control form-control-sm border-0" @bind="currentNote" @bind:event="oninput"
-                           @onkeydown="HandleNoteKeyDown"
-                           placeholder="速記メモを入力してEnterで追加..." />
-                    <button class="btn btn-sm btn-warning" @onclick="AddNote" disabled="@(string.IsNullOrWhiteSpace(currentNote))">
-                        追加
+        <section class="sample-strip" aria-label="テスト音声">
+            <div class="sample-description">
+                <AppIcon Name="Icon.FileText" />
+                <div>
+                    <p class="sample-title">救急会話サンプル</p>
+                    <p class="sample-meta">テスト音声 / WAV / 約17MB / 1分33秒</p>
+                </div>
+            </div>
+            <a href="samples/emergency-conversation.wav" download="emergency-conversation.wav" class="button button-secondary button-small">
+                <AppIcon Name="Icon.Download" />テスト音声をダウンロード
+            </a>
+        </section>
+
+        @if (isRecording)
+        {
+            <div class="note-editor">
+                <AppIcon Name="Icon.Note" />
+                <input type="text" @bind="currentNote" @bind:event="oninput" @onkeydown="HandleNoteKeyDown"
+                       aria-label="速記メモ" placeholder="速記メモを入力してEnterで追加..." />
+                <button type="button" class="button button-secondary button-small" @onclick="AddNote" disabled="@(string.IsNullOrWhiteSpace(currentNote))">
+                    <AppIcon Name="Icon.Plus" />追加
+                </button>
+            </div>
+        }
+
+        <div class="transcription-grid">
+            <section class="panel" aria-labelledby="realtime-heading">
+                <header class="panel-header">
+                    <div class="panel-heading">
+                        <span class="icon-tile"><AppIcon Name="Icon.Waveform" /></span>
+                        <div>
+                            <h2 id="realtime-heading">リアルタイム文字起こし</h2>
+                            <p>話者分離なし・高速表示</p>
+                        </div>
+                    </div>
+                    <button type="button" class="button button-quiet button-small" @onclick="CopyRealtimeTranscription"
+                            disabled="@(realtimeTranscriptions.Count == 0)">
+                        <AppIcon Name="Icon.Copy" />コピー
+                    </button>
+                </header>
+                <div class="transcription-feed" id="realtimeArea">
+                    @if (realtimeTranscriptions.Count == 0)
+                    {
+                        <div class="empty-state">
+                            <span class="empty-icon"><AppIcon Name="Icon.Microphone" /></span>
+                            <h3>音声の入力を待っています</h3>
+                            <p>マイクをONにして話し始めてください...</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var item in realtimeTranscriptions.AsEnumerable().Reverse())
+                        {
+                            @if (item.IsNote)
+                            {
+                                <article class="transcript-entry entry-note">
+                                    <div class="entry-meta">
+                                        <span class="note-label"><AppIcon Name="Icon.Note" />速記メモ</span>
+                                        <time>@item.Timestamp.ToString("HH:mm:ss")</time>
+                                    </div>
+                                    <div class="entry-text">@item.Text</div>
+                                </article>
+                            }
+                            else
+                            {
+                                <article class="transcript-entry @(item.IsFinalized ? "" : "entry-partial")">
+                                    <div class="entry-meta">
+                                        @if (ShowRealtimeSpeaker && item.IsFinalized && !string.IsNullOrEmpty(item.SpeakerId) && item.SpeakerId != "Unknown")
+                                        {
+                                            <span class="@GetSpeakerColor(item.SpeakerId)">@GetSpeakerName(item.SpeakerId)</span>
+                                        }
+                                        <time>@item.Timestamp.ToString("HH:mm:ss")</time>
+                                        @if (!item.IsFinalized)
+                                        {
+                                            <span class="recognition-label">認識中...</span>
+                                        }
+                                    </div>
+                                    <div class="entry-text">@item.Text</div>
+                                </article>
+                            }
+                        }
+                    }
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="diarized-heading">
+                <header class="panel-header">
+                    <div class="panel-heading">
+                        <span class="icon-tile icon-tile-teal"><AppIcon Name="Icon.Users" /></span>
+                        <div>
+                            <h2 id="diarized-heading">話者分離結果</h2>
+                            <p>録音停止後に自動処理</p>
+                        </div>
+                    </div>
+                    <div class="panel-actions">
+                        <button type="button" class="button button-quiet button-small" @onclick="RetryDiarization"
+                                disabled="@(string.IsNullOrEmpty(lastProcessedAudioPath) || isProcessing)">
+                            @if (isProcessing)
+                            {
+                                <span class="loading-spinner" aria-hidden="true"></span>
+                            }
+                            else
+                            {
+                                <AppIcon Name="Icon.Refresh" />
+                            }
+                            再実行
+                        </button>
+                        <button type="button" class="button button-quiet button-small" @onclick="CopyDiarizedTranscription"
+                                disabled="@(diarizedTranscriptions.Count == 0)">
+                            <AppIcon Name="Icon.Copy" />コピー
+                        </button>
+                    </div>
+                </header>
+                <div class="transcription-feed" id="diarizedArea">
+                    @if (diarizedTranscriptions.Count == 0)
+                    {
+                        <div class="empty-state">
+                            <span class="empty-icon"><AppIcon Name="Icon.Users" /></span>
+                            <h3>話者ごとに会話を整理します</h3>
+                            <p>停止ボタンを押すと話者分離結果が表示されます</p>
+                        </div>
+                    }
+                    else
+                    {
+                        @foreach (var item in diarizedTranscriptions.AsEnumerable().Reverse())
+                        {
+                            <article class="transcript-entry speaker-entry @GetDiarizedSpeakerClass(item.SpeakerId)">
+                                <div class="entry-meta">
+                                    <span class="@GetDiarizedSpeakerColor(item.SpeakerId)">@GetDiarizedSpeakerName(item.SpeakerId)</span>
+                                    <time>@item.Timestamp.ToString("HH:mm:ss")</time>
+                                </div>
+                                <div class="entry-text">@item.Text</div>
+                            </article>
+                        }
+                    }
+                </div>
+            </section>
+        </div>
+
+        <section class="panel summary-panel" aria-labelledby="summary-heading">
+            <header class="panel-header">
+                <div class="panel-heading">
+                    <span class="icon-tile icon-tile-violet"><AppIcon Name="Icon.FileText" /></span>
+                    <div>
+                        <h2 id="summary-heading">AI要約</h2>
+                        <p>文字起こしと速記メモから、会話の要点を整理</p>
+                    </div>
+                </div>
+                <div class="panel-actions">
+                    <button type="button" class="button button-quiet button-small" @onclick="CopySummary" disabled="@(string.IsNullOrEmpty(summaryText))">
+                        <AppIcon Name="Icon.Copy" />コピー
+                    </button>
+                    <button type="button" class="button button-primary button-small" @onclick="GenerateSummary"
+                            disabled="@(diarizedTranscriptions.Count == 0 || isSummarizing)">
+                        @if (isSummarizing)
+                        {
+                            <span class="loading-spinner" aria-hidden="true"></span><span>生成中...</span>
+                        }
+                        else
+                        {
+                            <AppIcon Name="Icon.FileText" /><span>要約生成</span>
+                        }
                     </button>
                 </div>
-            </div>
-        </div>
-    }
-
-    <div class="row">
-        <div class="col-12">
-            <div class="row g-3 mb-3">
-                <!-- 左側: リアルタイム文字起こし -->
-                <div class="col-md-6">
-                    <div class="card shadow-sm h-100">
-                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center py-2">
-                            <div>
-                                <h6 class="mb-0">⚡ リアルタイム文字起こし</h6>
-                                <small class="opacity-75">話者分離なし・高速表示</small>
-                            </div>
-                            <button class="btn btn-light btn-sm" 
-                                    @onclick="CopyRealtimeTranscription"
-                                    disabled="@(realtimeTranscriptions.Count == 0)">
-                                📋 コピー
-                            </button>
-                        </div>
-                        <div class="card-body" style="height: 500px; overflow-y: auto;" id="realtimeArea">
-                            @if (realtimeTranscriptions.Count == 0)
-                            {
-                                <p class="text-muted">マイクをONにして話し始めてください...</p>
-                            }
-                            else
-                            {
-                                @foreach (var item in realtimeTranscriptions.AsEnumerable().Reverse())
-                                {
-                                    @if (item.IsNote)
-                                    {
-                                        <div class="mb-2 p-2 border border-warning bg-warning bg-opacity-10 rounded">
-                                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                                <div>
-                                                    <strong class="badge bg-warning text-dark">📝 速記メモ</strong>
-                                                    <small class="text-muted ms-2">
-                                                        @item.Timestamp.ToString("HH:mm:ss")
-                                                    </small>
-                                                </div>
-                                            </div>
-                                            <div class="fst-italic">@item.Text</div>
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <div class="mb-2 p-2 @(item.IsFinalized ? "bg-light" : "bg-warning bg-opacity-25") rounded">
-                                            <div class="d-flex justify-content-between align-items-start mb-1">
-                                                <div>
-                                                    @if (ShowRealtimeSpeaker && item.IsFinalized && !string.IsNullOrEmpty(item.SpeakerId) && item.SpeakerId != "Unknown")
-                                                    {
-                                                        <strong class="@GetSpeakerColor(item.SpeakerId) me-2">
-                                                            @GetSpeakerName(item.SpeakerId)
-                                                        </strong>
-                                                    }
-                                                    <small class="text-muted">
-                                                        @item.Timestamp.ToString("HH:mm:ss")
-                                                        @if (!item.IsFinalized)
-                                                        {
-                                                            <span class="ms-2">認識中...</span>
-                                                        }
-                                                    </small>
-                                                </div>
-                                            </div>
-                                            <div>@item.Text</div>
-                                        </div>
-                                    }
-                                }
-                            }
-                        </div>
+            </header>
+            <div class="summary-body">
+                @if (isSummarizing)
+                {
+                    <div class="empty-state empty-state-compact" role="status">
+                        <span class="loading-spinner loading-spinner-large" aria-hidden="true"></span>
+                        <h3>AI要約を生成しています...</h3>
+                        <p>会話の内容を確認し、要点をまとめています。</p>
                     </div>
-                </div>
-
-                <!-- 右側: 話者分離結果 -->
-                <div class="col-md-6">
-                    <div class="card shadow-sm">
-                        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center py-2">
-                            <div>
-                                <h6 class="mb-0">🎯 話者分離結果</h6>
-                                <small class="opacity-75">録音停止後に自動処理</small>
-                            </div>
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-light btn-sm" 
-                                        @onclick="RetryDiarization"
-                                        disabled="@(string.IsNullOrEmpty(lastProcessedAudioPath) || isProcessing)">
-                                    @if (isProcessing)
-                                    {
-                                        <span class="spinner-border spinner-border-sm me-1"></span>
-                                    }
-                                    else
-                                    {
-                                        <span>🔄</span>
-                                    }
-                                    再実行
-                                </button>
-                                <button class="btn btn-light btn-sm" 
-                                        @onclick="CopyDiarizedTranscription"
-                                        disabled="@(diarizedTranscriptions.Count == 0)">
-                                    📋 コピー
-                                </button>
-                            </div>
-                        </div>
-                        <div class="card-body" style="height: 500px; overflow-y: auto;" id="diarizedArea">
-                            @if (diarizedTranscriptions.Count == 0)
-                            {
-                                <p class="text-muted text-center mt-5">停止ボタンを押すと話者分離結果が表示されます</p>
-                            }
-                            else
-                            {
-                                @foreach (var item in diarizedTranscriptions.AsEnumerable().Reverse())
-                                {
-                                    <div class="mb-2 p-2 rounded @GetDiarizedSpeakerClass(item.SpeakerId)">
-                                        <div class="d-flex justify-content-between align-items-start mb-1">
-                                            <strong class="@GetDiarizedSpeakerColor(item.SpeakerId)">
-                                                @GetDiarizedSpeakerName(item.SpeakerId)
-                                            </strong>
-                                            <small class="text-muted">@item.Timestamp.ToString("HH:mm:ss")</small>
-                                        </div>
-                                        <div>@item.Text</div>
-                                    </div>
-                                }
-                            }
-                        </div>
+                }
+                else if (summaryError != null)
+                {
+                    <div class="error-notice" role="alert">
+                        <AppIcon Name="Icon.Alert" />
+                        <div><strong>要約を生成できませんでした</strong><p>@summaryError</p></div>
                     </div>
-                </div>
-            </div>
-
-            <!-- 要約生成エリア -->
-            <div class="row mt-3">
-                <div class="col-12">
-                    <div class="card shadow-sm">
-                        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center py-2">
-                            <div>
-                                <h6 class="mb-0">📝 AI要約</h6>
-                                <small class="opacity-75">文字起こし結果を分析・要約</small>
-                            </div>
-                            <div class="d-flex gap-2">
-                                <button class="btn btn-light btn-sm" 
-                                        @onclick="CopySummary"
-                                        disabled="@(string.IsNullOrEmpty(summaryText))">
-                                    📋 コピー
-                                </button>
-                                <button class="btn btn-light btn-sm" 
-                                        @onclick="GenerateSummary"
-                                        disabled="@(diarizedTranscriptions.Count == 0 || isSummarizing)">
-                                    @if (isSummarizing)
-                                    {
-                                        <span class="spinner-border spinner-border-sm me-2"></span>
-                                        <span>生成中...</span>
-                                    }
-                                    else
-                                    {
-                                        <span>✨ 要約生成</span>
-                                    }
-                                </button>
-                            </div>
-                        </div>
-                        <div class="card-body" style="min-height: 200px; max-height: 600px; overflow-y: auto;">
-                            @if (isSummarizing)
-                            {
-                                <div class="text-center mt-5">
-                                    <div class="spinner-border text-info mb-3" role="status">
-                                        <span class="visually-hidden">生成中...</span>
-                                    </div>
-                                    <p class="text-muted">AI要約を生成しています...</p>
-                                </div>
-                            }
-                            else if (string.IsNullOrEmpty(summaryText))
-                            {
-                                <p class="text-muted text-center mt-5">話者分離完了後、「要約生成」ボタンをクリックしてください</p>
-                            }
-                            else if (summaryError != null)
-                            {
-                                <div class="alert alert-danger mb-0" role="alert">
-                                    <strong>エラー:</strong> @summaryError
-                                </div>
-                            }
-                            else
-                            {
-                                <div class="summary-content">@((MarkupString)summaryText.Replace("\n", "<br />"))</div>
-                            }
-                        </div>
+                }
+                else if (string.IsNullOrEmpty(summaryText))
+                {
+                    <div class="empty-state empty-state-compact">
+                        <span class="empty-icon"><AppIcon Name="Icon.FileText" /></span>
+                        <h3>会話の要点を、ひとつの要約に</h3>
+                        <p>話者分離完了後、「要約生成」ボタンをクリックしてください</p>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <div class="summary-content">@summaryText</div>
+                }
             </div>
-        </div>
-    </div>
+        </section>
+
+        <footer class="workspace-footer">
+            <span>Azure Speech / Microsoft Foundry</span>
+            <span>デモ専用環境</span>
+        </footer>
+    </main>
 </div>

@@ -16,10 +16,10 @@ public partial class Home : IDisposable
     private const bool ShowRealtimeSpeaker = false;
 
     private static readonly string[] SpeakerBadgeColors =
-        ["badge bg-secondary", "badge bg-primary", "badge bg-success", "badge bg-info", "badge bg-warning", "badge bg-danger"];
+        ["speaker-badge speaker-tone-0", "speaker-badge speaker-tone-1", "speaker-badge speaker-tone-2", "speaker-badge speaker-tone-3", "speaker-badge speaker-tone-4", "speaker-badge speaker-tone-5"];
 
     private static readonly string[] SpeakerBgClasses =
-        ["bg-light", "bg-primary bg-opacity-10", "bg-success bg-opacity-10", "bg-info bg-opacity-10", "bg-warning bg-opacity-10", "bg-danger bg-opacity-10"];
+        ["speaker-tone-0", "speaker-tone-1", "speaker-tone-2", "speaker-tone-3", "speaker-tone-4", "speaker-tone-5"];
 
     private bool isRecording;
     private bool isProcessing;
